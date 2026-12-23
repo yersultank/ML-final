@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "signbridge": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": ["src/styles.css"],
+            "assets": [
+              {
+                "input": "../project/models/static",
+                "glob": "{metadata.json,validation_metrics.csv,test_report.txt,confusion_matrix.png}",
+                "output": "research-data/static"
+              },
+              {
+                "input": "../project/models/dynamic",
+                "glob": "{metadata.json,validation_metrics.csv,test_report.txt,confusion_matrix.png,1d_cnn_history.csv,lstm_history.csv,gru_history.csv}",
+                "output": "research-data/dynamic"
+              }
+            ]
+          }
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "signbridge:build" }
+        }
+      }
+    }
+  }
+}

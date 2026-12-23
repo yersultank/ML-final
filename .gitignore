@@ -1,0 +1,41 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+data_v2/
+node_modules/
+dist/
+
+# Local Python and frontend output
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.angular/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+.npm-cache/
+
+# Machine-specific settings and secrets
+Thumbs.db
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+
+# Datasets and private collection artifacts
+datasets/
+prepared/
+participant_data/
+participants/
+private_data/
+recordings/
+/project/models/**/splits.csv
+
+# Local model binaries
+*.joblib
+*.pt
+*.pth
+*.pkl
+*.npz

@@ -1,0 +1,27 @@
+{
+  "model": "1D CNN",
+  "classes": [
+    "GOODBYE",
+    "HELLO",
+    "HELP",
+    "NO",
+    "PLEASE",
+    "SORRY",
+    "THANK_YOU",
+    "UNKNOWN",
+    "YES"
+  ],
+  "split": "single-signer pilot, stratified by clip",
+  "seed": 42,
+  "sizes": {
+    "train": 138,
+    "val": 47,
+    "test": 47
+  },
+  "test_metrics": {
+    "accuracy": 0.9148936170212766,
+    "precision_macro": 0.9275132275132276,
+    "recall_macro": 0.9185185185185184,
+    "f1_macro": 0.9145903479236812
+  }
+}

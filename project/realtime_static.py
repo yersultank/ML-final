@@ -1,7 +1,10 @@
 """Live ASL alphabet demo. Uses the same feature function as training."""
 import argparse
+import csv
+import json
 import time
 from collections import deque
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -21,6 +24,30 @@ def decide(history, classes, confidence=0.75, margin=0.15, min_frames=5):
     return (top[0][0] if accepted else "UNCERTAIN"), top, accepted
 
 
+def static_display_labels(estimator, checkpoint):
+    """Resolve a pilot's encoded class IDs using its recorded training vocabulary."""
+    labels = np.asarray(estimator.classes_)
+    if labels.dtype.kind in "US" or all(isinstance(label, str) for label in labels):
+        return labels
+    if labels.dtype.kind not in "iu":
+        raise ValueError("Static checkpoint has unsupported class IDs")
+    # Pilot layout is run/schema/augmentation/model/checkpoint.
+    if len(checkpoint.parents) < 4:
+        raise ValueError("Numeric static checkpoint requires its pilot config.json")
+    manifest = checkpoint.parents[3] / "config.json"
+    if not manifest.is_file():
+        raise ValueError(f"Numeric static checkpoint requires its pilot class map at {manifest}")
+    config = json.loads(manifest.read_text(encoding="utf-8"))
+    vocabulary = config.get("classes", [])
+    if (config.get("task") != "static" or len(vocabulary) != len(labels)
+            or not all(isinstance(label, str) and label in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                       and len(label) == 1 for label in vocabulary)
+            or len(set(vocabulary)) != len(labels)
+            or not np.array_equal(np.sort(labels), np.arange(len(vocabulary)))):
+        raise ValueError(f"Static checkpoint class IDs do not match {manifest}")
+    return np.asarray(vocabulary)[labels]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, default=Path("models/static/best_static.joblib"))
@@ -29,16 +56,22 @@ def main():
     parser.add_argument("--margin", type=float, default=0.15)
     parser.add_argument("--evaluate", action="store_true",
                         help="Collect one independent manual check per letter with SPACE")
+    parser.add_argument("--output", type=Path, help="Write evaluated letters to a new CSV file")
     args = parser.parse_args()
+    if args.output is not None and (not args.evaluate or args.output.exists()):
+        parser.error("--output requires --evaluate and a new file path")
     if not 0 <= args.confidence <= 1 or not 0 <= args.margin <= 1:
         parser.error("confidence and margin must be from 0 to 1")
     import cv2
     import mediapipe as mp
-    import joblib
-    from prepare_static_dataset import hand_features
+    from prepare_static_dataset import detected_hand_features
+    from static_features import load_static_model, project_features
 
-    model = joblib.load(args.model)
-    classes = model.classes_
+    try:
+        model, schema = load_static_model(args.model)
+    except FileNotFoundError as error:
+        raise SystemExit(str(error)) from error
+    classes = static_display_labels(model, args.model)
     history = deque(maxlen=7)
     previous_hand = None
     cap = cv2.VideoCapture(args.camera)
@@ -49,9 +82,17 @@ def main():
     checks = []
     targets = sorted(str(c) for c in classes) if args.evaluate else []
     try:
-        with mp.solutions.hands.Hands(static_image_mode=False, max_num_hands=2,
+        with ExitStack() as output, mp.solutions.hands.Hands(static_image_mode=False, max_num_hands=2,
                                        min_detection_confidence=0.5,
                                        min_tracking_confidence=0.5) as hands:
+            writer = None
+            if args.output is not None:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                handle = output.enter_context(args.output.open("x", newline="", encoding="utf-8"))
+                writer = csv.writer(handle)
+                writer.writerow(("attempt", "expected", "decision", "correct", "candidates", "model", "schema",
+                                 "confidence", "margin", "width", "height"))
+                handle.flush()
             last = time.perf_counter()
             fps = 0.0
             while True:
@@ -63,20 +104,18 @@ def main():
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 result = hands.process(rgb)
                 landmarks = result.multi_hand_landmarks or []
-                handedness = result.multi_handedness or []
                 status, top, accepted = "NO HAND", [], False
-                if len(landmarks) == 1 and len(handedness) == 1:
-                    hand_label = handedness[0].classification[0].label
+                hand_label, features = detected_hand_features(result, w, h)
+                if features is not None:
+                    features = project_features(features, schema)
+                    if not features.any():
+                        features = None
+                if features is not None:
                     if previous_hand != hand_label:
                         history.clear()
                     previous_hand = hand_label
-                    points = [(p.x, p.y, p.z) for p in landmarks[0].landmark]
-                    features = hand_features(points, w, h, hand_label == "Right")
-                    if features is not None:
-                        history.append(model.predict_proba(features.reshape(1, -1))[0])
-                        status, top, accepted = decide(history, classes, args.confidence, args.margin)
-                    else:
-                        history.clear()
+                    history.append(model.predict_proba(features.reshape(1, -1))[0])
+                    status, top, accepted = decide(history, classes, args.confidence, args.margin)
                 else:
                     history.clear()
                     previous_hand = None
@@ -114,6 +153,10 @@ def main():
                 if key == 32 and len(checks) < len(targets):
                     expected = targets[len(checks)]
                     checks.append((expected, status))
+                    if writer is not None:
+                        writer.writerow((len(checks), expected, status, expected == status, json.dumps(top),
+                                         str(args.model.resolve()), schema, args.confidence, args.margin, w, h))
+                        handle.flush()
                     print(f"Expected {expected} | Predicted {status} | {'OK' if expected == status else 'MISS'}", flush=True)
                     history.clear()
                 if cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:

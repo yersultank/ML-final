@@ -23,6 +23,20 @@ from sklearn.svm import SVC
 
 FEATURES = [f"f{i}" for i in range(63)]
 SEED = 42
+STATIC_MODELS = ("SVM", "Random Forest", "MLP")
+
+
+def make_static_models(seed, n_jobs=-1, max_iter=350):
+    return {
+        "SVM": make_pipeline(StandardScaler(), SVC(
+            C=10, kernel="rbf", gamma="scale", class_weight="balanced",
+            probability=True, random_state=seed)),
+        "Random Forest": RandomForestClassifier(
+            n_estimators=250, class_weight="balanced", n_jobs=n_jobs, random_state=seed),
+        "MLP": make_pipeline(StandardScaler(), MLPClassifier(
+            hidden_layer_sizes=(128, 64), max_iter=max_iter, early_stopping=False,
+            n_iter_no_change=20, random_state=seed)),
+    }
 
 
 def metrics(y, pred):
@@ -39,6 +53,8 @@ def main():
     parser.add_argument("--data", type=Path, default=Path("prepared/static_landmarks.csv"))
     parser.add_argument("--output", type=Path, default=Path("models/static"))
     args = parser.parse_args()
+    if args.output.exists():
+        parser.error("--output must name a new directory")
     df = pd.read_csv(args.data)
     required = ["label"] + FEATURES
     missing = sorted(set(required) - set(df.columns))
@@ -66,16 +82,7 @@ def main():
         X_dev, y_dev, test_size=0.15 / 0.85, stratify=y_dev, random_state=SEED
     )
     print(f"Train: {len(y_train)} | Validation: {len(y_val)} | Test: {len(y_test)}")
-    models = {
-        "SVM": make_pipeline(StandardScaler(), SVC(
-            C=10, kernel="rbf", gamma="scale", class_weight="balanced",
-            probability=True, random_state=SEED)),
-        "Random Forest": RandomForestClassifier(
-            n_estimators=250, class_weight="balanced", n_jobs=-1, random_state=SEED),
-        "MLP": make_pipeline(StandardScaler(), MLPClassifier(
-            hidden_layer_sizes=(128, 64), max_iter=350, early_stopping=False,
-            n_iter_no_change=20, random_state=SEED)),
-    }
+    models = make_static_models(SEED)
     results = []
     for name, model in models.items():
         print(f"\nTraining {name}...", flush=True)
@@ -106,7 +113,7 @@ def main():
     report = classification_report(y_test, pred, labels=labels, zero_division=0)
     print(report)
 
-    args.output.mkdir(parents=True, exist_ok=True)
+    args.output.mkdir(parents=True, exist_ok=False)
     joblib.dump(model, args.output / "best_static.joblib")
     results.to_csv(args.output / "validation_metrics.csv", index=False)
     (args.output / "test_report.txt").write_text(report, encoding="utf-8")

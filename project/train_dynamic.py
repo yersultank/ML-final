@@ -13,6 +13,8 @@ from sklearn.model_selection import train_test_split
 
 SEED = 42
 ARCHITECTURES = ("LSTM", "GRU", "1D CNN")
+OPTIMIZER_SETTINGS = {"lr": .001, "weight_decay": .0005}
+GRADIENT_CLIP = 2.0
 
 
 def split_clips(y, people, seed=SEED):
@@ -50,12 +52,15 @@ def build_model(architecture, input_size, n_classes):
             self.project = nn.Sequential(nn.Linear(input_size, 48), nn.LayerNorm(48),
                                          nn.ReLU(), nn.Dropout(.15))
             rnn = nn.LSTM if kind == "LSTM" else nn.GRU
-            self.rnn = rnn(48, 64, batch_first=True)
-            self.head = nn.Sequential(nn.Linear(128, 64), nn.ReLU(),
+            self.bidirectional = kind == "BiGRU"
+            self.rnn = rnn(48, 64, batch_first=True, bidirectional=self.bidirectional)
+            self.head = nn.Sequential(nn.Linear(256 if self.bidirectional else 128, 64), nn.ReLU(),
                                       nn.Dropout(.3), nn.Linear(64, n_classes))
 
         def forward(self, x):
             z, _ = self.rnn(self.project(x))
+            if self.bidirectional:
+                return self.head(torch.cat((z.mean(dim=1), z.amax(dim=1)), dim=1))
             return self.head(torch.cat((z[:, -1], z.mean(dim=1)), dim=1))
 
     class TemporalCNN(nn.Module):
@@ -75,7 +80,7 @@ def build_model(architecture, input_size, n_classes):
             z = self.net(x.transpose(1, 2))
             return self.head(torch.cat((z.mean(dim=2), z.amax(dim=2)), dim=1))
 
-    if architecture in ("LSTM", "GRU"):
+    if architecture in ("LSTM", "GRU", "BiGRU"):
         return Recurrent(architecture)
     if architecture == "1D CNN":
         return TemporalCNN()
@@ -101,12 +106,13 @@ def train_one(name, X, y, train, val, n_classes, epochs, batch_size, device, see
     yt = torch.from_numpy(y)
     train_loader = DataLoader(TensorDataset(xt[train], yt[train]), batch_size=batch_size,
                               shuffle=True, generator=torch.Generator().manual_seed(seed))
-    val_x = xt[val].to(device)
-    val_y = yt[val].to(device)
+    if val is not None:
+        val_x = xt[val].to(device)
+        val_y = yt[val].to(device)
     counts = np.bincount(y[train], minlength=n_classes)
     weights = len(train) / (n_classes * counts)
     loss_fn = nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32, device=device))
-    opt = torch.optim.AdamW(model.parameters(), lr=.001, weight_decay=.0005)
+    opt = torch.optim.AdamW(model.parameters(), **OPTIMIZER_SETTINGS)
     best_state, best_f1, stale, best_epoch = None, -1.0, 0, 0
     history = []
     start = time.perf_counter()
@@ -118,9 +124,14 @@ def train_one(name, X, y, train, val, n_classes, epochs, batch_size, device, see
             opt.zero_grad()
             loss = loss_fn(model(bx), by)
             loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(), 2.0)
+            nn.utils.clip_grad_norm_(model.parameters(), GRADIENT_CLIP)
             opt.step()
             train_loss += loss.item() * len(by)
+        if val is None:
+            history.append({"epoch": epoch, "train_loss": train_loss / len(train)})
+            if epoch == 1 or epoch % 10 == 0 or epoch == epochs:
+                print(f"Epoch {epoch:3d}: train loss {train_loss / len(train):.3f}", flush=True)
+            continue
         model.eval()
         with torch.inference_mode():
             logits = model(val_x)
@@ -143,6 +154,10 @@ def train_one(name, X, y, train, val, n_classes, epochs, batch_size, device, see
                   f"val acc {val_scores['accuracy']:.3f} | val F1 {f1:.3f}", flush=True)
         if stale >= 18:
             break
+    if val is None:
+        model.eval()
+        state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+        return model, state, {"fit_seconds": time.perf_counter() - start}, history
     model.load_state_dict(best_state)
     model.eval()
     with torch.inference_mode():
@@ -169,6 +184,8 @@ def main():
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1:
         parser.error("epochs and batch-size must be positive")
+    if args.output.exists():
+        parser.error("--output must name a new directory")
 
     with np.load(args.data, allow_pickle=False) as data:
         X = data["X"].astype(np.float32)
@@ -200,7 +217,7 @@ def main():
         raise RuntimeError("CUDA not available; use --device cpu")
     device = torch.device(args.device)
     torch.set_num_threads(min(4, torch.get_num_threads()))
-    args.output.mkdir(parents=True, exist_ok=True)
+    args.output.mkdir(parents=True, exist_ok=False)
     models, results, histories = {}, [], {}
     for name in ARCHITECTURES:
         print(f"\nTraining {name}...", flush=True)

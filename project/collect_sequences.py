@@ -13,6 +13,7 @@ from zipfile import BadZipFile
 import numpy as np
 
 from gesture_segmenter import GestureSegmenter, SEGMENTER_VERSION
+from prepare_dynamic_dataset import EXCLUDED_LABELS
 from sequence_features import clip_arrays, extract_raw, hand_detection_ratio, SCHEMA_VERSION
 
 DEFAULT_CLASSES = ["A", "B", "C", "D", "E", "L", "O", "HELLO", "THANK_YOU", "UNKNOWN"]
@@ -101,6 +102,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path(__file__).parent / "data_v2")
     args = parser.parse_args()
     validate_identifiers(parser, args)
+    if EXCLUDED_LABELS & {label.upper() for label in args.classes}:
+        parser.error("DOG and SEE_YOU_LATER are retired classes")
     if not math.isfinite(args.seconds) or args.seconds < 1:
         parser.error("--seconds must be at least 1")
     counts = session_counts(args.output, args.person, args.session)

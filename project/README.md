@@ -90,6 +90,8 @@ A static 2D checkpoint uses 42 wrist-centered XY coordinates with XY-only scalin
 
 ## Controlled dynamic experiments
 
+The [two-participant results](../docs/TEAM_EVAL.md) contain the shared-vocabulary protocol, the local demo checkpoints, and reproduction commands.
+
 After collection, prepare the 30 × 196 baseline features in a new output file. This can combine the original clips and the new directory without modifying either source. Use the same prepared file for controlled comparisons.
 
 ~~~powershell

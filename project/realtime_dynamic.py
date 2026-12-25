@@ -64,6 +64,8 @@ def predict_auto(buffer, model, width, height, threshold, margin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", type=Path, default=Path("models/dynamic/best_dynamic.pt"))
+    parser.add_argument("--research-vocabulary", action="store_true",
+                        help="Allow an explicitly marked research checkpoint for local preview")
     parser.add_argument("--data", type=Path, default=Path("data_v2"))
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--duration", type=float)
@@ -84,7 +86,7 @@ def main():
     import cv2
     import mediapipe as mp
     try:
-        model = load_dynamic_model(args.model)
+        model = load_dynamic_model(args.model, allow_research=args.research_vocabulary)
     except FileNotFoundError as error:
         raise SystemExit(str(error)) from error
     classes = model.classes
@@ -98,6 +100,8 @@ def main():
         if not 0.4 <= duration <= 10:
             parser.error("--duration must be between 0.4 and 10 seconds")
     print(f"Model: {model.architecture} | Features: {model.schema}")
+    if args.research_vocabulary:
+        print("Local research preview. Vocabulary and thresholds are experimental.")
     if args.auto:
         print("Experimental auto segmentation. Lower hands, raise to sign, then lower them again.")
     elif not args.live:

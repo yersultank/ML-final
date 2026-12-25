@@ -104,6 +104,20 @@ pre { overflow: auto; padding: .75rem; background: var(--surface); }
 .research-limits { border-top: 1px solid var(--border); }
 .research-limits dl div { padding-bottom: .6rem; }
 .research-limits dd { color: var(--muted); }
+.research-experiment { display: block; margin-top: 1rem; }
+#dynamic-experiment {
+  max-width: 100%;
+  background: var(--canvas);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: .2rem;
+  font: inherit;
+  padding: .45rem;
+}
+.research-table-scroll { overflow: auto; max-width: 100%; max-height: 28rem; margin-block: .75rem; }
+.research-confusion { width: max-content; }
+.research-confusion .diagonal { background: var(--surface); font-weight: 700; }
+.provenance code { overflow-wrap: anywhere; }
 
 @media (max-width: 46rem) {
   .frame { width: calc(100% - 2rem); }

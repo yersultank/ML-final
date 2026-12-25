@@ -37,10 +37,38 @@ Set-Location project
 
 Editorial photography and reference media are pending approval and provenance. The Angular scaffold uses local font stacks with system fallbacks.
 
+## Research result export
+
+Dynamic clips offers the archived single-signer baseline, both leave-one-signer-out development experiments and both clip holdouts from the shared and full vocabulary comparison. For a local regeneration from the saved run directories, run the following in CMD from the repository root:
+
+```cmd
+project\.venv\Scripts\python.exe project\export_research.py
+```
+
+The exporter checks signer separation in LOPO, clip uniqueness in the clip holdouts, reported split sizes, model selection and confusion matrix totals before writing `frontend/research-data/dynamic-experiments.json`. The published file contains aggregate counts and scores only. Original manifests, recording identifiers, participant metadata, checkpoints and datasets stay outside the site. A clone can build the site from the derived report without the local experiments. The report provides a source path for each result.
+
 ## Verification in this workspace
 
 - Angular production build passed with Node 24.24.0. The system Node 25.6.1 is outside the supported Angular 21 versions. The sandbox blocked the compiler subprocess on the first attempt. The Node 24 build ran with approval.
 - Headless Chrome loaded all six routes at 1440 px and 390 px. The checks covered saved Research metrics and the dynamic confusion matrix, Academy mode selection, transcript insertion, copy, clear and undo, and preservation of the transcript when the camera stops. Chrome used a simulated camera for start, stop, preview mirroring and route cleanup. A simulated denial verified the permission error message.
 - All four existing Python feature tests passed. Both virtual environments passed `pip check`. The static checkpoint loaded with 63 features and 24 matching classes. The dynamic checkpoint loaded into `build_model` as a 1D CNN with matching class order and a 30 by 196 feature contract.
 - The build contains only the explicitly selected aggregate baseline files. Checkpoints, prepared data, participant clips and the participant-level split manifest remain local.
-- Physical camera input, mobile camera behavior, audible text-to-speech, browser-to-Python feature parity and webcam inference remain unverified. There is no repository frontend lint target. The current Research page provides dynamic history CSV downloads. Training curve plots and selection among future experiment versions are planned.
+- Physical camera input, mobile camera behavior and audible text-to-speech remain unverified. There is no repository frontend lint target. The current Research page provides dynamic history CSV downloads. Training curve plots and selection among future experiment versions are planned.
+
+## Local inference API
+
+`backend/server.py` uses Python's standard HTTP server on `127.0.0.1:8765` for the local demo. It loads the fixed, trusted `team_lopo_09_v1` refit checkpoint once and delegates preprocessing and scoring to the Python timed webcam pipeline. Each request is independent and landmarks are kept only during inference. Angular's development proxy exposes `/api/` at the site's origin.
+
+- `GET /api/v1/capabilities` reports the loaded model version, feature and landmark schemas, supported labels and capture mode. `UNKNOWN` is reserved for rejection and omitted from the supported labels.
+- `POST /api/v1/dynamic/clip` takes `application/json` with `schema` set to `mediapipe_holistic_unmirrored_v1`, integer `width` and `height` from the original frame, and `frames`. Each frame contains an increasing clip-relative `time_s` and 75 `landmarks` in pose, anatomical left hand, anatomical right hand order. Each point is `[x, y, z, visibility]` or `null`; hand visibility is `1` when present. The API accepts 4–240 frames spanning 0.4–10 seconds, with a 2 MiB request limit.
+- The response includes `status`, `label`, `candidates` with model scores, `model_version` and `detail`. Only `recognized` has a transcript-eligible label. `unknown`, `no_hand`, `uncertain` and `bad_recording` return a null label. Scores and the current score and margin thresholds are inherited from the Python demo.
+
+The Translator checks capabilities, then loads the pinned `@mediapipe/holistic` package on the first recording. Angular serves the model and WebAssembly assets locally. The 2.5-second recording samples up to 15 frames per second from the unmirrored video and scales the longest edge to at most 640 pixels. It holds those frames temporarily in memory and extracts landmarks after recording, so the detector's processing speed does not set the capture rate. Only landmark coordinates go to Python. The Translator presents one result for explicit confirmation. Rejecting a clip or stopping the camera clears the suggestion and preserves the transcript.
+
+### Browser detector compatibility
+
+Chrome with `@mediapipe/holistic` 0.5.1675471629 and Python with MediaPipe 0.10.21 processed the same decoded PNG frames in the same order. The check used the original and horizontally flipped variant of [Hello1.ogv by E5SUON](https://commons.wikimedia.org/wiki/File:Hello1.ogv), every third frame of [ASL AMERICAN SIGN LANGUAGE.gif by Fuzheado](https://commons.wikimedia.org/wiki/File:ASL_AMERICAN_SIGN_LANGUAGE.gif), and a black control clip. Both source files are under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Media and mirrored or extracted frames were used locally for engineering checks and are excluded from the site and Git.
+
+Both detectors placed the detected hand on the same anatomical side in 19 of 20 frames in each one-hand variant, with the opposite side absent. On 16 two-hand frames, the left hand was detected in all frames by both and the right hand in 15 by Python and 16 by Chrome. Median absolute difference in shared, valid normalized XY input features was 0.0081, 0.0169 and 0.0093 for the three sign clips respectively. Both pipelines returned identical decisions on all four clips, including rejection of the black control. The two-hand clip depicts a sign outside the demo vocabulary and was accepted as HELP by both pipelines, so agreement on it is a false accept. This small compatibility check measures geometry and decision agreement. Live webcam accuracy, rejection rates and latency are **Not measured yet**.
+
+For the browser flow, headless Chrome used `Hello1.ogv` as the simulated camera input. The Angular client sent 38 frames of landmarks to the running Python API, which returned HELLO. The transcript stayed empty until confirmation, and Undo removed the added word. A synthetic rejection response was used to check the rejection message. Stopping a capture prevented its request. The layout was checked at desktop width and 390 px.

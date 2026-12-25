@@ -1,15 +1,22 @@
 """Shared inference adapter for trusted temporal and flattened V2 checkpoints."""
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 import numpy as np
 
 from dynamic_features import FEATURE_SIZES, FRAMES
-from prepare_dynamic_dataset import LABELS
+from prepare_dynamic_dataset import EXCLUDED_LABELS, LABELS
 from train_dynamic import ARCHITECTURES, build_model
 
 NEURAL_MODELS = (*ARCHITECTURES, "BiGRU")
 TABULAR_MODELS = ("SVM", "Random Forest")
+RESEARCH_CLASS_SCHEMA = "explicit_research_v1"
+
+
+def valid_research_label(label):
+    return (isinstance(label, str) and label not in EXCLUDED_LABELS
+            and re.fullmatch(r"[A-Z]{2,}(?:_[A-Z]+)*", label) is not None)
 
 
 def flatten_sequences(features):
@@ -50,7 +57,7 @@ class DynamicModel:
             return torch.softmax(self.estimator(batch), dim=1).cpu().numpy()
 
 
-def load_dynamic_model(path):
+def load_dynamic_model(path, *, allow_research=False):
     """Load a checkpoint from the project or a trusted experiment output directory."""
     if not path.is_file():
         raise FileNotFoundError(f"Model unavailable: {path}")
@@ -73,7 +80,13 @@ def load_dynamic_model(path):
         raise ValueError("Checkpoint is incompatible with its declared feature schema")
     name = checkpoint["architecture"]
     classes = checkpoint["classes"]
-    if name not in allowed or len(set(classes)) != len(classes) or len(classes) < 2 or not set(classes) <= set(LABELS):
+    if not isinstance(classes, (list, tuple)) or len(classes) < 2 or not all(
+            isinstance(label, str) for label in classes):
+        raise ValueError("Invalid checkpoint class list")
+    allowed_classes = set(classes) <= set(LABELS)
+    if checkpoint.get("class_schema") == RESEARCH_CLASS_SCHEMA:
+        allowed_classes = allow_research and all(valid_research_label(label) for label in classes)
+    if name not in allowed or len(set(classes)) != len(classes) or not allowed_classes:
         raise ValueError("Unsupported checkpoint model or vocabulary")
     if name in TABULAR_MODELS:
         model = checkpoint["estimator"]

@@ -13,8 +13,8 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 from dynamic_features import (AUGMENTATION_VERSION, BASE_SCHEMA, FEATURE_SIZES, FRAMES,
                               augment_base, extend_features, validate_base)
-from dynamic_model import (NEURAL_MODELS, TABULAR_MODELS, DynamicModel, flatten_sequences,
-                           make_tabular_model)
+from dynamic_model import (NEURAL_MODELS, RESEARCH_CLASS_SCHEMA, TABULAR_MODELS, DynamicModel,
+                           flatten_sequences, make_tabular_model, valid_research_label)
 from prepare_dynamic_dataset import LABELS
 from sequence_features import SCHEMA_VERSION
 from train_dynamic import GRADIENT_CLIP, OPTIMIZER_SETTINGS, SEED, scores, train_one, write_csv
@@ -49,11 +49,11 @@ def fold_features(base, targets, train, held, schema, copies, seed):
     original = [extend_features(base[i], schema) for i in train]
     augmented = [extend_features(augment_base(base[i], rng), schema)
                  for _ in range(copies) for i in train]
-    held_features = np.stack([extend_features(base[i], schema) for i in held])
+    held_features = None if held is None else np.stack([extend_features(base[i], schema) for i in held])
     return np.stack(original + augmented), np.tile(targets[train], copies + 1), held_features
 
 
-def read_dataset(path):
+def read_dataset(path, allowed_classes=LABELS):
     with np.load(path, allow_pickle=False) as data:
         base = data["X"].astype(np.float32)
         labels, people, sessions, clips = (data[key].astype(str) for key in ("y", "people", "sessions", "clips"))
@@ -65,8 +65,8 @@ def read_dataset(path):
         raise ValueError("Empty participant, session or clip ID")
     if len(set(clips)) != len(base):
         raise ValueError("Duplicate clip IDs found")
-    if not set(labels) <= set(LABELS):
-        raise ValueError("Use the current dynamic vocabulary for these experiments")
+    if not set(labels) <= set(allowed_classes):
+        raise ValueError("Dataset includes labels outside the selected dynamic vocabulary")
     validate_base(base)
     return base, labels, people, sessions, clips
 
@@ -75,6 +75,8 @@ def fit_model(name, features, targets, classes, args, device, seed, fold_dir, va
     classes = [str(label) for label in classes]  # Keep PyTorch weights-only loading compatible.
     checkpoint = {"architecture": name, "classes": classes, "frames": FRAMES,
                   "input_size": features.shape[-1], "feature_schema": args.features}
+    if not set(classes) <= set(LABELS):
+        checkpoint["class_schema"] = RESEARCH_CLASS_SCHEMA
     stem = name.lower().replace(" ", "_")
     if name in NEURAL_MODELS:
         import torch
@@ -114,6 +116,10 @@ def main():
                         help="Exclude these participants entirely for a future external test")
     parser.add_argument("--models", nargs="+", choices=NEURAL_MODELS + TABULAR_MODELS,
                         default=NEURAL_MODELS + TABULAR_MODELS)
+    parser.add_argument("--research-classes", nargs="+", metavar="LABEL",
+                        help="Explicit experimental vocabulary. Must match the dataset labels.")
+    parser.add_argument("--refit-winner", action="store_true",
+                        help="Save a demo checkpoint trained on all development participants after selection")
     parser.add_argument("--features", choices=FEATURE_SIZES, default=BASE_SCHEMA)
     parser.add_argument("--augment", type=int, default=0, metavar="COPIES")
     parser.add_argument("--epochs", type=int, default=60)
@@ -127,8 +133,13 @@ def main():
         parser.error("Expected nonnegative copies, positive epochs and batch size, and a 32-bit seed")
     if len(set(args.models)) != len(args.models):
         parser.error("--models must not contain duplicates")
+    if args.research_classes and (len(set(args.research_classes)) != len(args.research_classes)
+                                  or not all(map(valid_research_label, args.research_classes))):
+        parser.error("Use unique uppercase research labels such as MORE and THANK_YOU")
     try:
-        base, labels, people, sessions, clips = read_dataset(args.data)
+        base, labels, people, sessions, clips = read_dataset(args.data, args.research_classes or LABELS)
+        if args.research_classes and set(labels) != set(args.research_classes):
+            raise ValueError("Requested research classes must match the dataset labels")
         folds = lopo_folds(labels, people, args.reserve)
     except (OSError, ValueError, KeyError) as error:
         parser.error(str(error))
@@ -154,12 +165,16 @@ def main():
     args.output.mkdir(parents=True, exist_ok=False)
     with args.data.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
+    with np.load(args.data, allow_pickle=False) as source:
+        aliases = json.loads(source["person_aliases"].item()) if "person_aliases" in source else {}
     metadata = {
         "protocol": "LOPO development CV; no external test evaluated",
         "macro_labels": "fixed development vocabulary; undefined class metrics use zero",
         "dataset": str(args.data.resolve()), "dataset_sha256": digest,
         "raw_schema": SCHEMA_VERSION, "base_feature_schema": BASE_SCHEMA, "feature_schema": args.features,
-        "classes": classes, "reserved": args.reserve, "seed": args.seed, "models": args.models,
+        "classes": classes, "reserved": args.reserve, "person_aliases": aliases, "seed": args.seed,
+        "models": args.models, "refit_winner": args.refit_winner,
+        "research_vocabulary": bool(args.research_classes),
         "augmentation": AUGMENTATION_VERSION if args.augment else None,
         "augmentation_copies_per_training_clip": args.augment, "epochs": args.epochs,
         "batch_size": args.batch_size, "device": args.device, "python": platform.python_version(),
@@ -208,12 +223,26 @@ def main():
     write_csv(args.output / "splits.csv", manifest)
     write_csv(args.output / "fold_metrics.csv", results)
     write_csv(args.output / "predictions.csv", predictions)
-    write_csv(args.output / "mean_metrics.csv", [
+    means = [
         {"model": name, "folds": len(folds), **{
             metric: float(np.mean([row[metric] for row in results if row["model"] == name]))
             for metric in ("accuracy", "precision_macro", "recall_macro", "f1_macro")
         }} for name in args.models
-    ])
+    ]
+    write_csv(args.output / "mean_metrics.csv", means)
+    if args.refit_winner:
+        winner = max(means, key=lambda row: row["f1_macro"])
+        dev = np.flatnonzero(~np.isin(people, args.reserve))
+        train_x, train_y, _ = fold_features(base, targets, dev, None, args.features, args.augment, args.seed)
+        refit_dir = args.output / "refit"
+        refit_dir.mkdir()
+        model, timing = fit_model(winner["model"], train_x, train_y, classes, args, device, args.seed, refit_dir)
+        summary = {
+            "model": model.architecture, "selection": "Highest mean held-out signer macro F1",
+            "training_clips": len(dev), "augmented_clips": len(train_x) - len(dev),
+            "reserved": args.reserve, "fit_seconds": timing["fit_seconds"],
+        }
+        (refit_dir / "refit.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Saved development CV artifacts: {args.output.resolve()}")
 
 

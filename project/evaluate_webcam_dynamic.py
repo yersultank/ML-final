@@ -148,6 +148,9 @@ def score_window(args, models, captured, index, target, instruction):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", nargs=2, action="append", required=True, metavar=("NAME", "FILE"))
+    parser.add_argument("--research-vocabulary", action="store_true",
+                        help="Allow checkpoints explicitly marked for local research")
+    parser.add_argument("--labels", nargs="+", help="Prompt only these known model labels")
     parser.add_argument("--mode", choices=("timed", "auto"), required=True)
     parser.add_argument("--output", type=Path, required=True, help="Fresh results directory")
     parser.add_argument("--camera", type=int, default=0)
@@ -167,13 +170,17 @@ def main():
     if args.output.exists() or len({name for name, _ in args.model}) != len(args.model):
         parser.error("Use a fresh output directory and unique model names")
     try:
-        models = {name: load_dynamic_model(Path(path)) for name, path in args.model}
+        models = {name: load_dynamic_model(Path(path), allow_research=args.research_vocabulary)
+                  for name, path in args.model}
     except FileNotFoundError as error:
         parser.error(str(error))
     classes = set(next(iter(models.values())).classes)
     if any(set(model.classes) != classes for model in models.values()):
         parser.error("All compared checkpoints must have the same class vocabulary")
-    trials = plan_trials(classes, args.reps, args.unknown_reps, args.idle_reps, args.seed)
+    prompted = set(args.labels) if args.labels else classes - {UNKNOWN}
+    if not prompted <= classes - {UNKNOWN}:
+        parser.error("--labels must be recognized vocabulary classes. Use --unknown-reps for UNKNOWN prompts.")
+    trials = plan_trials(prompted, args.reps, args.unknown_reps, args.idle_reps, args.seed)
     if not trials:
         parser.error("The prompt plan is empty")
 
@@ -189,6 +196,7 @@ def main():
         args.output.mkdir(parents=True, exist_ok=False)
         config = dict(mode=args.mode, duration=args.duration, camera=args.camera, seed=args.seed,
                       confidence=args.confidence, margin=args.margin, prompts=trials,
+                      research_vocabulary=args.research_vocabulary,
                       detector=dict(mediapipe=mp.__version__, model_complexity=1, confidence=.5),
                       models={name: dict(path=str(Path(path).resolve()), schema=models[name].schema,
                                          architecture=models[name].architecture, classes=models[name].classes)

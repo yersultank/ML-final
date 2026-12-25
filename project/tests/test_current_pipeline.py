@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,7 +19,7 @@ from dynamic_features import (BASE_SCHEMA, COMBINED_SCHEMA, FEATURE_SIZES, GEOME
 from dynamic_model import load_dynamic_model
 from gesture_segmenter import GestureSegmenter
 from audit_segmentation import replay
-from prepare_dynamic_dataset import sequence_features
+from prepare_dynamic_dataset import main as prepare_dynamic, sequence_features
 from prepare_static_dataset import STATIC_FIELDS, detected_hand_features, hand_features
 from realtime_dynamic import predict
 from dynamic_features import XY_SCHEMA as DYNAMIC_XY_SCHEMA
@@ -26,6 +27,7 @@ from run_pilot import locked_clip_splits
 from static_features import XY_SCHEMA as STATIC_XY_SCHEMA, augment_static, project_features
 from train_dynamic import build_model
 from train_dynamic_experiments import fit_model, fold_features, lopo_folds
+from train_dynamic_vocabulary import split_signer_clips
 
 
 def frame(wrist=.45, other=None, observed_hand=True):
@@ -49,6 +51,17 @@ def frame(wrist=.45, other=None, observed_hand=True):
 def example_clip():
     return [(1000 + i / 20, *frame(None if i in (5, 6, 7) else .45 - i * .005))
             for i in range(15)]
+
+
+class TestVocabularySplit(unittest.TestCase):
+    def test_shared_and_single_signer_labels_have_disjoint_clips(self):
+        labels = np.array(["HELLO"] * 10 + ["HOW_ARE_YOU"] * 5)
+        people = np.array(["a"] * 5 + ["b"] * 5 + ["a"] * 5)
+        train, val, test = split_signer_clips(labels, people, 42)
+        np.testing.assert_array_equal(np.sort(np.concatenate((train, val, test))), np.arange(15))
+        for indices in (train, val, test):
+            self.assertEqual(set(zip(people[indices], labels[indices])),
+                             {("a", "HELLO"), ("b", "HELLO"), ("a", "HOW_ARE_YOU")})
 
 
 class TestStatic(unittest.TestCase):
@@ -180,6 +193,38 @@ class TestDynamic(unittest.TestCase):
             loaded = load_dynamic_model(out / "bigru.pt")
             self.assertEqual(loaded.classes, classes)
             self.assertEqual(loaded.probabilities(data).shape, (1, 2))
+
+    def test_research_checkpoint_requires_opt_in(self):
+        model = build_model("BiGRU", FEATURE_SIZES[BASE_SCHEMA], 2).eval()
+        data = clip_features(example_clip(), 640, 480, BASE_SCHEMA)[None]
+        options = SimpleNamespace(features=BASE_SCHEMA, epochs=1, batch_size=1)
+        trained = (model, model.state_dict(), {"fit_seconds": 0.}, [{"epoch": 1}])
+        with tempfile.TemporaryDirectory() as tmp, patch("train_dynamic_experiments.train_one", return_value=trained):
+            path = Path(tmp)
+            fit_model("BiGRU", data, np.array([0]), ["MORE", "UNKNOWN"], options, "cpu", 42, path)
+            checkpoint = path / "bigru.pt"
+            with self.assertRaisesRegex(ValueError, "vocabulary"):
+                load_dynamic_model(checkpoint)
+            self.assertEqual(load_dynamic_model(checkpoint, allow_research=True).classes, ["MORE", "UNKNOWN"])
+
+    def test_prepared_aliases_merge_participants_without_editing_raw_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            capture = root / "capture"
+            capture.mkdir()
+            raw = save_clip(capture, example_clip(), dict(
+                person="p02", session="s01", label="HELLO", width=640, height=480))
+            before = raw.read_bytes()
+            output = root / "prepared.npz"
+            options = ["prepare_dynamic_dataset.py", "--data", str(capture), "--output", str(output),
+                       "--person-alias", "p02", "p01"]
+            with patch.object(sys, "argv", options), patch("sys.stdout", new_callable=io.StringIO):
+                prepare_dynamic()
+            with np.load(output, allow_pickle=False) as data:
+                self.assertEqual(data["people"].tolist(), ["p01"])
+                self.assertEqual(data["source_people"].tolist(), ["p02"])
+                self.assertEqual(json.loads(data["person_aliases"].item()), {"p02": "p01"})
+            self.assertEqual(raw.read_bytes(), before)
 
 
 class TestSegmentation(unittest.TestCase):

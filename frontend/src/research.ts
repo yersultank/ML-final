@@ -1,5 +1,6 @@
 import { PercentPipe } from '@angular/common';
 import { Component, OnDestroy, signal } from '@angular/core';
+import { DYNAMIC_EXPERIMENTS, DynamicExperimentId, DynamicResearch } from './dynamic-research';
 
 type Task = 'static' | 'dynamic';
 interface Scores {
@@ -25,17 +26,27 @@ interface Report {
 }
 
 @Component({
-  imports: [PercentPipe],
+  imports: [PercentPipe, DynamicResearch],
   template: `
     <div class="frame page">
       <p class="eyebrow">Machine learning research</p>
       <h1>Model Performance</h1>
-      <p class="intro">Baseline experiments in image and clip classification. Compare models within the same evaluation protocol.</p>
-      <div class="actions" role="group" aria-label="Baseline task">
+      <p class="intro">Image and clip classification experiments. Compare models within the same evaluation protocol.</p>
+      <div class="actions" role="group" aria-label="Research task">
         <button [attr.aria-pressed]="task() === 'static'" (click)="select('static')">Static images</button>
         <button [attr.aria-pressed]="task() === 'dynamic'" (click)="select('dynamic')">Dynamic clips</button>
       </div>
-      @if (report(); as result) {
+      @if (task() === 'dynamic') {
+        <label class="research-experiment" for="dynamic-experiment">Dynamic experiment</label>
+        <select id="dynamic-experiment" [value]="experiment()" #dynamicSelection (change)="selectExperiment(dynamicSelection.value)">
+          @for (option of experimentOptions; track option.id) {
+            <option [value]="option.id" [selected]="experiment() === option.id">{{ option.title }}</option>
+          }
+        </select>
+      }
+      @if (task() === 'dynamic' && experiment() !== 'baseline') {
+        <app-dynamic-research [experiment]="experiment()" />
+      } @else if (report(); as result) {
         <section class="section">
           <h2>{{ task() === 'static' ? 'Static image baseline' : 'Dynamic clip baseline' }}</h2>
           <p>{{ result.baseline.split }}.</p>
@@ -91,7 +102,8 @@ interface Report {
       <section class="section research-limits">
         <h2>Evaluation still to come</h2>
         <dl>
-          <div><dt>Independent signer performance</dt><dd>Not measured yet</dd></div>
+          <div><dt>External signer evaluation of the refit and full-vocabulary models</dt><dd>Not measured yet</dd></div>
+          <div><dt>External static ASL webcam accuracy</dt><dd>Not measured yet</dd></div>
           <div><dt>End-to-end browser latency</dt><dd>Not measured yet</dd></div>
         </dl>
         <p>The next experiments cover dataset cleaning and extension, feature and augmentation comparisons, and threshold selection on validation data.</p>
@@ -101,6 +113,9 @@ interface Report {
 })
 export class Research implements OnDestroy {
   readonly task = signal<Task>('static');
+  readonly experiment = signal<DynamicExperimentId>('lopo-9');
+  readonly experimentOptions = (Object.keys(DYNAMIC_EXPERIMENTS) as DynamicExperimentId[])
+    .map(id => ({ id, title: DYNAMIC_EXPERIMENTS[id] }));
   readonly report = signal<Report | null>(null);
   readonly message = signal('');
   readonly matrixUnavailable = signal(false);
@@ -114,11 +129,19 @@ export class Research implements OnDestroy {
     return `research-data/${this.task()}/${file}`;
   }
 
+  selectExperiment(value: string) {
+    const option = this.experimentOptions.find(item => item.id === value);
+    if (!option) return;
+    this.experiment.set(option.id);
+    if (option.id === 'baseline') void this.select('dynamic');
+  }
+
   async select(task: Task) {
     this.request?.abort();
+    this.task.set(task);
+    if (task === 'dynamic' && this.experiment() !== 'baseline') return;
     const request = new AbortController();
     this.request = request;
-    this.task.set(task);
     this.report.set(null);
     this.matrixUnavailable.set(false);
     this.message.set('Loading saved baseline reports.');

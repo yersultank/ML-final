@@ -9,6 +9,7 @@ import numpy as np
 
 LABELS = ("HELLO", "THANK_YOU", "PLEASE", "SORRY", "YES", "NO",
           "HELP", "GOODBYE", "UNKNOWN")
+EXCLUDED_LABELS = frozenset({"DOG", "SEE_YOU_LATER"})
 POSE_IDS = [0, 11, 12, 13, 14, 15, 16]
 POINT_IDS = POSE_IDS + list(range(33, 75))
 FEATURE_COUNT = len(POINT_IDS) * 4  # x, y, z, presence
@@ -72,15 +73,25 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("prepared/dynamic_sequences.npz"))
     parser.add_argument("--frames", type=int, default=30)
     parser.add_argument("--classes", nargs="+", default=list(LABELS))
+    parser.add_argument("--person-alias", nargs=2, action="append", default=[], metavar=("OLD", "CANONICAL"),
+                        help="Map participant IDs in the output only. Repeat for multiple IDs.")
     args = parser.parse_args()
     if args.frames < 4:
         parser.error("--frames must be at least 4")
+    if EXCLUDED_LABELS & set(args.classes):
+        parser.error("DOG and SEE_YOU_LATER are retired classes")
     if args.output.suffix != ".npz" or args.output.exists():
         parser.error("--output must name a new .npz file")
+    aliases = dict(args.person_alias)
+    if len(aliases) != len(args.person_alias) or set(aliases) & set(aliases.values()):
+        parser.error("Participant aliases must be unique, direct mappings to canonical IDs")
+    if any(not value.strip() for pair in args.person_alias for value in pair):
+        parser.error("Participant aliases must be nonempty")
     for root in args.data:
         if not root.is_dir():
             parser.error(f"Capture directory not found: {root}")
     X, y, people, sessions, clips = [], [], [], [], []
+    source_people = []
     ignored, rejected = 0, 0
     paths = {path.resolve() for root in args.data for path in root.rglob("*.npz")}
     for path in sorted(paths):
@@ -104,7 +115,8 @@ def main():
                     raise ValueError("nonfinite features")
                 X.append(f)
                 y.append(label)
-                people.append(person)
+                source_people.append(person)
+                people.append(aliases.get(person, person))
                 sessions.append(session)
                 clips.append(clip)
         except (OSError, ValueError, KeyError, TypeError, BadZipFile) as e:
@@ -112,11 +124,18 @@ def main():
             print(f"SKIP {path.name}: {e}")
     if not X:
         raise RuntimeError("No usable dynamic clips. Check directory and messages above.")
+    if set(aliases) - set(source_people):
+        parser.error("Participant alias not found in usable clips")
+    if len(set(clips)) != len(clips):
+        parser.error("Duplicate clip IDs in the input")
+    provenance = {}
+    if aliases:
+        provenance = {"source_people": np.array(source_people), "person_aliases": json.dumps(aliases)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("xb") as output:
         try:
             np.savez_compressed(output, X=np.stack(X), y=np.array(y), people=np.array(people),
-                                sessions=np.array(sessions), clips=np.array(clips))
+                                sessions=np.array(sessions), clips=np.array(clips), **provenance)
         except BaseException:
             output.close()
             args.output.unlink()

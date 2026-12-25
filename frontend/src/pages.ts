@@ -22,7 +22,7 @@ import { RouterLink } from '@angular/router';
     </section>
     <section class="surface">
       <div class="frame section two-col">
-        <div><h2>Translator</h2><p>Preview your camera and edit a transcript while browser recognition is being integrated.</p><a routerLink="/translator">Open translator →</a></div>
+        <div><h2>Translator</h2><p>Record an isolated ASL sign and review the model’s suggestion before adding it to your transcript.</p><a routerLink="/translator">Open translator →</a></div>
         <div><h2>Academy</h2><p>Explore the planned guided and free-practice paths for letters, numbers, words and phrases.</p><a routerLink="/academy">Explore Academy →</a></div>
       </div>
     </section>
@@ -65,7 +65,7 @@ export class Academy {
   readonly modules = [
     { name: 'Letters', note: 'Approved references and browser model integration pending.' },
     { name: 'Numbers', note: 'Digit collection and evaluation planned.' },
-    { name: 'Words', note: 'Approved clips and browser model integration pending.' },
+    { name: 'Words', note: 'Lessons need approved reference clips.' },
     { name: 'Phrases', note: 'Vocabulary and evaluation planned.' },
   ];
 }

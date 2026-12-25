@@ -27,10 +27,13 @@ Thumbs.db
 # Datasets and private collection artifacts
 datasets/
 prepared/
+experiments/
 participant_data/
 participants/
 private_data/
 recordings/
+*.npz.partial
+*.undone
 /project/models/**/splits.csv
 
 # Local model binaries

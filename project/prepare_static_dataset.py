@@ -12,6 +12,9 @@ import numpy as np
 
 LETTERS = tuple(c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in "JZ")
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+STATIC_FIELDS = ["label", "source", "person", "session", "group_id", "path"] + [
+    f"f{i}" for i in range(63)
+]
 
 
 def hand_features(points, width, height, is_left):
@@ -29,6 +32,20 @@ def hand_features(points, width, height, is_left):
     if scale < 1e-6:
         return None
     return (p / scale).reshape(-1)
+
+
+def detected_hand_features(result, width, height):
+    """Apply the baseline convention to exactly one hand from original pixels."""
+    hands = result.multi_hand_landmarks or []
+    handedness = result.multi_handedness or []
+    if len(hands) != 1 or len(handedness) != 1 or not handedness[0].classification:
+        return None, None
+    label = handedness[0].classification[0].label
+    if label not in {"Left", "Right"}:
+        return None, None
+    points = [(p.x, p.y, p.z) for p in hands[0].landmark]
+    # MediaPipe labels assume mirrored input. The three entry points use original pixels.
+    return label, hand_features(points, width, height, is_left=label == "Right")
 
 
 def find_dataset(root, classes):
@@ -78,8 +95,7 @@ def main():
                 mp.solutions.hands.Hands(static_image_mode=True, max_num_hands=1,
                                          min_detection_confidence=0.5) as hands:
             writer = csv.writer(out)
-            writer.writerow(["label", "source", "person", "session", "group_id", "path"]
-                            + [f"f{i}" for i in range(63)])
+            writer.writerow(STATIC_FIELDS)
             for label in args.classes:
                 files = sorted(p for p in (dataset / label).rglob("*")
                                if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
@@ -96,17 +112,11 @@ def main():
                         unreadable += 1
                     else:
                         result = hands.process(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
-                        if result.multi_hand_landmarks and result.multi_handedness:
-                            lm = result.multi_hand_landmarks[0].landmark
-                            points = [(p.x, p.y, p.z) for p in lm]
-                            # MediaPipe Hands assumes mirrored input for handedness.
-                            # We process original pixels, not a mirrored preview.
-                            is_left = result.multi_handedness[0].classification[0].label == "Right"
-                            features = hand_features(points, image.shape[1], image.shape[0], is_left)
-                            if features is not None:
-                                rel = path.relative_to(dataset).as_posix()
-                                writer.writerow([label, "asl_alphabet", "", "", rel, rel, *features])
-                                valid += 1
+                        _, features = detected_hand_features(result, image.shape[1], image.shape[0])
+                        if features is not None:
+                            rel = path.relative_to(dataset).as_posix()
+                            writer.writerow([label, "asl_alphabet", "", "", rel, rel, *features])
+                            valid += 1
                     if i % 100 == 0:
                         print(f"{label}: processed {i}/{len(files)}", flush=True)
                 total += valid

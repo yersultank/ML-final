@@ -3,6 +3,7 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -67,16 +68,22 @@ def sequence_features(points, times, width, height, visibility=None, frames=30):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("data_v2"))
+    parser.add_argument("--data", type=Path, nargs="+", default=[Path("data_v2")])
     parser.add_argument("--output", type=Path, default=Path("prepared/dynamic_sequences.npz"))
     parser.add_argument("--frames", type=int, default=30)
     parser.add_argument("--classes", nargs="+", default=list(LABELS))
     args = parser.parse_args()
     if args.frames < 4:
         parser.error("--frames must be at least 4")
+    if args.output.suffix != ".npz" or args.output.exists():
+        parser.error("--output must name a new .npz file")
+    for root in args.data:
+        if not root.is_dir():
+            parser.error(f"Capture directory not found: {root}")
     X, y, people, sessions, clips = [], [], [], [], []
     ignored, rejected = 0, 0
-    for path in sorted(args.data.rglob("*.npz")):
+    paths = {path.resolve() for root in args.data for path in root.rglob("*.npz")}
+    for path in sorted(paths):
         try:
             with np.load(path, allow_pickle=False) as data:
                 meta = json.loads(data["metadata"].item())
@@ -100,14 +107,20 @@ def main():
                 people.append(person)
                 sessions.append(session)
                 clips.append(clip)
-        except (OSError, ValueError, KeyError, TypeError) as e:
+        except (OSError, ValueError, KeyError, TypeError, BadZipFile) as e:
             rejected += 1
             print(f"SKIP {path.name}: {e}")
     if not X:
         raise RuntimeError("No usable dynamic clips. Check directory and messages above.")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(args.output, X=np.stack(X), y=np.array(y),
-                        people=np.array(people), sessions=np.array(sessions), clips=np.array(clips))
+    with args.output.open("xb") as output:
+        try:
+            np.savez_compressed(output, X=np.stack(X), y=np.array(y), people=np.array(people),
+                                sessions=np.array(sessions), clips=np.array(clips))
+        except BaseException:
+            output.close()
+            args.output.unlink()
+            raise
     print(f"X shape: {np.asarray(X).shape}")
     print(f"Used: {len(y)} | Ignored other labels: {ignored} | Rejected: {rejected}")
     for c, n in sorted(Counter(y).items()):

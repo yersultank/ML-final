@@ -1,0 +1,8 @@
+# Full local training, inference and test environment with CPU PyTorch
+--extra-index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+pandas==2.2.3
+scikit-learn==1.6.1
+joblib==1.6.0
+matplotlib==3.11.2
+torch==2.16.0+cpu

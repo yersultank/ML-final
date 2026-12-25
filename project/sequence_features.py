@@ -9,6 +9,22 @@ LEFT = slice(33, 54)
 RIGHT = slice(54, 75)
 
 
+def clip_arrays(frames):
+    """Convert capture frames to V2 arrays and a clip-relative time origin."""
+    if not frames:
+        raise ValueError("No samples in clip")
+    times, points, visibility = zip(*frames)
+    stamps = np.asarray(times, dtype=np.float64)
+    return (np.asarray(points, dtype=np.float32), np.asarray(visibility, dtype=np.float32),
+            stamps - stamps[0])
+
+
+def hand_detection_ratio(points):
+    left = np.isfinite(points[:, LEFT]).all(axis=(1, 2))
+    right = np.isfinite(points[:, RIGHT]).all(axis=(1, 2))
+    return float((left | right).mean())
+
+
 def extract_raw(results):
     """Preserve anatomical left/right, original camera coordinates, visibility."""
     points = np.full((N_POINTS, 3), np.nan, dtype=np.float32)
@@ -16,7 +32,7 @@ def extract_raw(results):
     for group, sl in ((results.pose_landmarks, POSE),
                       (results.left_hand_landmarks, LEFT),
                       (results.right_hand_landmarks, RIGHT)):
-        if group is None:
+        if group is None or len(group.landmark) != sl.stop - sl.start:
             continue
         for i, lm in enumerate(group.landmark):
             points[sl.start + i] = (lm.x, lm.y, lm.z)

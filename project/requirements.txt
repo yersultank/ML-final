@@ -1,3 +1,5 @@
+# Collection and landmark extraction on Windows with Python 3.11
+-c constraints-win-py311.txt
 mediapipe==0.10.21
 numpy==1.26.4
 opencv-contrib-python==4.11.0.86

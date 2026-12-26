@@ -1,7 +1,9 @@
 """Live isolated-gesture testing with timed, automatic and windowed capture."""
 import argparse
 import json
+import os
 import random
+import subprocess
 import time
 from collections import deque
 from pathlib import Path
@@ -11,7 +13,28 @@ import numpy as np
 from dynamic_features import BASE_SCHEMA, FIRST_HAND, base_landmarks, clip_features, extend_features
 from dynamic_model import load_dynamic_model
 from gesture_segmenter import GestureSegmenter
-from sequence_features import clip_arrays, extract_raw, hand_detection_ratio
+from sequence_features import LEFT, RIGHT, clip_arrays, extract_raw, hand_detection_ratio
+
+
+def speak_label(label):
+    command = (
+        "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; "
+        "$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "try { "
+        "try { "
+        "$english = $voice.GetInstalledVoices() | Where-Object { "
+        "$_.Enabled -and $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq 'en' } | Select-Object -First 1; "
+        "if ($english) { $voice.SelectVoice($english.VoiceInfo.Name) }; "
+        "} catch { }; "
+        "$voice.Speak($env:SIGNBRIDGE_SPOKEN_LABEL) "
+        "} finally { $voice.Dispose() }"
+    )
+    return subprocess.Popen(
+        ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', command],
+        env={**os.environ, 'SIGNBRIDGE_SPOKEN_LABEL': label.replace('_', ' ').lower()},
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
 
 
 def infer_duration(folder, classes):
@@ -72,11 +95,14 @@ def main():
     parser.add_argument("--confidence", type=float, default=.65)
     parser.add_argument("--margin", type=float, default=.10)
     parser.add_argument("--evaluate", action="store_true")
+    parser.add_argument("--speak", action="store_true", help="Speak one stable word per gesture in Windows live preview")
     parser.add_argument("--reps", type=int, default=3)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--live", action="store_true", help="Experimental sliding-window preview")
     modes.add_argument("--auto", action="store_true", help="Experimental automatic gesture boundaries")
     args = parser.parse_args()
+    if args.speak and (not args.live or os.name != 'nt'):
+        parser.error("--speak requires --live on Windows")
     if args.evaluate and (args.live or args.auto):
         parser.error("--evaluate uses timed capture")
     if args.auto and args.duration is not None:
@@ -100,6 +126,9 @@ def main():
         if not 0.4 <= duration <= 10:
             parser.error("--duration must be between 0.4 and 10 seconds")
     print(f"Model: {model.architecture} | Features: {model.schema}")
+    if args.speak:
+        print("Live vocabulary:", ', '.join(label for label in classes if label != 'UNKNOWN'))
+        print("Sign one word, then move both hands out of frame to rearm. Q/Esc: quit.")
     if args.research_vocabulary:
         print("Local research preview. Vocabulary and thresholds are experimental.")
     if args.auto:
@@ -123,6 +152,10 @@ def main():
     last_inference = 0.
     live_history = deque(maxlen=3)
     last_size = None
+    announced = False
+    no_hands_since = None
+    speaker = None
+    voice_enabled = args.speak
     try:
         with mp.solutions.holistic.Holistic(static_image_mode=False, model_complexity=1,
                                             min_detection_confidence=.5,
@@ -139,6 +172,8 @@ def main():
                     live_history.clear()
                     segmenter.reset()
                     state = "IDLE"
+                    announced = False
+                    no_hands_since = None
                 last_size = (w, h)
                 result = holistic.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
                 points, vis = extract_raw(result)
@@ -154,16 +189,45 @@ def main():
                     elif segmenter.rejection:
                         prediction, top, detail = "RETRY", [], ""
                 elif args.live:
-                    buffer.append((stamp, points, vis))
+                    if speaker is not None and (exit_code := speaker.poll()) is not None:
+                        speaker = None
+                        if exit_code:
+                            voice_enabled = False
+                            print("Windows speech is unavailable. The live preview will continue.", flush=True)
+                    hands_visible = np.isfinite(points[LEFT]).all() or np.isfinite(points[RIGHT]).all()
+                    if args.speak and not hands_visible:
+                        if no_hands_since is None:
+                            no_hands_since = stamp
+                        if stamp - no_hands_since >= .5:
+                            buffer.clear()
+                            live_history.clear()
+                            announced = False
+                            prediction, top, detail = "READY", [], ""
+                    else:
+                        no_hands_since = None
+                    can_sample = not args.speak or (hands_visible and not announced)
+                    if can_sample:
+                        buffer.append((stamp, points, vis))
                     # Keep one sample before the left edge for better window coverage.
                     while len(buffer) > 2 and buffer[1][0] <= stamp-duration:
                         buffer.popleft()
-                    if len(buffer) >= 4 and stamp-buffer[0][0] >= duration*.95 and stamp-last_inference >= .25:
-                        label, top, detail = predict(buffer, model, w, h,
-                                                     args.confidence, args.margin)
+                    if can_sample and (
+                        len(buffer) >= 4 and stamp-buffer[0][0] >= duration*.95 and stamp-last_inference >= .25
+                    ):
+                        classify = predict_auto if args.speak else predict
+                        label, top, detail = classify(buffer, model, w, h, args.confidence, args.margin)
                         live_history.append(label)
                         prediction = label if len(live_history) == 3 and len(set(live_history)) == 1 else "UNCERTAIN"
                         last_inference = stamp
+                        if args.speak and prediction != 'UNKNOWN' and prediction in classes:
+                            announced = True
+                            print(f"Live word: {prediction}", flush=True)
+                            if voice_enabled and speaker is None:
+                                try:
+                                    speaker = speak_label(prediction)
+                                except OSError:
+                                    voice_enabled = False
+                                    print("Windows speech is unavailable. The live preview will continue.", flush=True)
                 elif state == "COUNTDOWN" and stamp >= deadline:
                     state = "RECORDING"
                     started = stamp
@@ -215,7 +279,10 @@ def main():
                 elif args.auto:
                     line = segmenter.rejection or f"Experimental segmentation | {segmenter.state}"
                 elif args.live:
-                    line = "Experimental window preview - not continuous translation"
+                    if args.speak:
+                        line = "Hands out of frame for next word" if announced else "Experimental: show one word"
+                    else:
+                        line = "Experimental window preview - not continuous translation"
                 else:
                     line = "Keep both shoulders and hands in view"
                 cv2.putText(frame, line, (12,112), cv2.FONT_HERSHEY_SIMPLEX, .5,
@@ -239,6 +306,9 @@ def main():
     finally:
         cap.release()
         cv2.destroyAllWindows()
+        if speaker is not None and speaker.poll() is None:
+            speaker.terminate()
+            speaker.wait()
     if checks:
         correct = sum(a == b for a,b in checks)
         print(f"Webcam check: {correct}/{len(checks)} correct ({correct/len(checks):.1%})")

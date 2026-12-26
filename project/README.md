@@ -88,6 +88,16 @@ Each classifier is evaluated on both feature widths with zero and one augmented 
 
 A static 2D checkpoint uses 42 wrist-centered XY coordinates with XY-only scaling. The existing static 3D schema keeps 63 features. The dynamic 98-feature schema is 49 XY landmarks per frame with missing coordinates still zero-filled. It removes depth and the explicit presence channel together. Runtime checks for missing hands still use the original landmark masks. To try either pilot checkpoint locally, pass its path explicitly to the corresponding webcam demo with `--model`.
 
+### Live preview with speech on Windows
+
+The experimental sliding-window demo supports `--live --speak`. The camera window displays the result and Windows speech reads one supported word after three consecutive windows agree. Keep your hands in view briefly after signing, then move both hands out of frame to rearm. `UNKNOWN` and rejected predictions are silent. Press **Q** or **Esc** to exit. Use the timed evaluator for measured accuracy.
+
+From `project` in CMD, try the checkpoint for the eight new words if the local experiment is available:
+
+```cmd
+".venv\Scripts\python.exe" realtime_dynamic.py --model "experiments\teammates_new8_lopo_20261226_v1\refit\1d_cnn.pt" --research-vocabulary --live --speak --duration 2.5
+```
+
 ## Controlled dynamic experiments
 
 The [two-participant results](../docs/TEAM_EVAL.md) contain the shared-vocabulary protocol, the local demo checkpoints, and reproduction commands.

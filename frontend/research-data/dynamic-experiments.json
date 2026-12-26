@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "experiments": {
     "lopo-9": {
       "protocol": "lopo",
@@ -289,6 +289,9 @@
           "f1_macro": 0.8451596704293964
         }
       ],
+      "featureSchema": "v2_body_xy_98_v1",
+      "epochs": 60,
+      "seed": 42,
       "participants": 2,
       "clips": 502,
       "sources": [
@@ -1753,12 +1756,275 @@
           "f1_macro": 0.8285434888528195
         }
       ],
+      "featureSchema": "v2_body_xy_98_v1",
+      "epochs": 60,
+      "seed": 42,
       "participants": 2,
       "clips": 822,
       "sources": [
         "project/experiments/team_lopo_25_v1/metadata.json",
         "project/experiments/team_lopo_25_v1/mean_metrics.csv",
         "project/experiments/team_lopo_25_v1/fold_metrics.csv"
+      ]
+    },
+    "lopo-new8": {
+      "protocol": "lopo",
+      "classes": [
+        "BABY",
+        "CAR",
+        "FRIEND",
+        "HOUSE",
+        "LOVE",
+        "SAD",
+        "TELEPHONE",
+        "WORK"
+      ],
+      "ranking": [
+        {
+          "model": "1D CNN",
+          "accuracy": 0.85,
+          "precision_macro": 0.7946428571428572,
+          "recall_macro": 0.85,
+          "f1_macro": 0.8072916666666666
+        },
+        {
+          "model": "BiGRU",
+          "accuracy": 0.75625,
+          "precision_macro": 0.7103739091790563,
+          "recall_macro": 0.75625,
+          "f1_macro": 0.7087559833483748
+        }
+      ],
+      "winner": "1D CNN",
+      "evaluations": [
+        {
+          "title": "Fold 1",
+          "train": 80,
+          "samples": 40,
+          "correct": 35,
+          "matrix": [
+            [
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "foldScores": [
+            {
+              "model": "BiGRU",
+              "accuracy": 0.825,
+              "precision_macro": 0.7424107142857144,
+              "recall_macro": 0.825,
+              "f1_macro": 0.7753205128205128
+            },
+            {
+              "model": "1D CNN",
+              "accuracy": 0.875,
+              "precision_macro": 0.8125,
+              "recall_macro": 0.875,
+              "f1_macro": 0.8333333333333333
+            }
+          ],
+          "source": "project/experiments/teammates_new8_lopo_20261226_v1/fold_01/1d_cnn_confusion.csv",
+          "accuracy": 0.875,
+          "precision_macro": 0.8125,
+          "recall_macro": 0.875,
+          "f1_macro": 0.8333333333333333
+        },
+        {
+          "title": "Fold 2",
+          "train": 40,
+          "samples": 80,
+          "correct": 66,
+          "matrix": [
+            [
+              10,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              10,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              4,
+              0,
+              6,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              10,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              10,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              10,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              10,
+              0
+            ],
+            [
+              6,
+              0,
+              0,
+              0,
+              4,
+              0,
+              0,
+              0
+            ]
+          ],
+          "foldScores": [
+            {
+              "model": "BiGRU",
+              "accuracy": 0.6875,
+              "precision_macro": 0.6783371040723982,
+              "recall_macro": 0.6875,
+              "f1_macro": 0.6421914538762366
+            },
+            {
+              "model": "1D CNN",
+              "accuracy": 0.825,
+              "precision_macro": 0.7767857142857143,
+              "recall_macro": 0.825,
+              "f1_macro": 0.78125
+            }
+          ],
+          "source": "project/experiments/teammates_new8_lopo_20261226_v1/fold_02/1d_cnn_confusion.csv",
+          "accuracy": 0.825,
+          "precision_macro": 0.7767857142857143,
+          "recall_macro": 0.825,
+          "f1_macro": 0.78125
+        }
+      ],
+      "featureSchema": "v2_body_xy_98_v1",
+      "epochs": 60,
+      "seed": 42,
+      "participants": 2,
+      "clips": 120,
+      "sources": [
+        "project/experiments/teammates_new8_lopo_20261226_v1/metadata.json",
+        "project/experiments/teammates_new8_lopo_20261226_v1/mean_metrics.csv",
+        "project/experiments/teammates_new8_lopo_20261226_v1/fold_metrics.csv"
       ]
     },
     "shared": {
@@ -1809,6 +2075,9 @@
       ],
       "participants": 2,
       "clips": 822,
+      "featureSchema": "v2_body_xy_98_v1",
+      "epochs": 60,
+      "seed": 42,
       "train": 492,
       "validation": 165,
       "test": 165,
@@ -2561,6 +2830,9 @@
       ],
       "participants": 2,
       "clips": 912,
+      "featureSchema": "v2_body_xy_98_v1",
+      "epochs": 60,
+      "seed": 42,
       "train": 546,
       "validation": 183,
       "test": 183,
@@ -3607,5 +3879,1327 @@
         "project/experiments/team_vocab_clip_v1/full/validation_metrics.csv"
       ]
     }
-  }
+  },
+  "webcam": {
+    "external-new8": {
+      "signerScope": "outside-training",
+      "duration": 2.5,
+      "confidence": 0.65,
+      "margin": 0.1,
+      "completed": 38,
+      "model": "1D CNN",
+      "labels": [
+        {
+          "label": "BABY",
+          "attempts": 4,
+          "correct": 4,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "CAR",
+          "attempts": 4,
+          "correct": 4,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "FRIEND",
+          "attempts": 4,
+          "correct": 4,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "HOUSE",
+          "attempts": 4,
+          "correct": 4,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "LOVE",
+          "attempts": 4,
+          "correct": 3,
+          "rejected": 0,
+          "wrong": 1
+        },
+        {
+          "label": "SAD",
+          "attempts": 4,
+          "correct": 3,
+          "rejected": 1,
+          "wrong": 0
+        },
+        {
+          "label": "TELEPHONE",
+          "attempts": 4,
+          "correct": 4,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "WORK",
+          "attempts": 4,
+          "correct": 1,
+          "rejected": 2,
+          "wrong": 1
+        }
+      ],
+      "misses": [
+        {
+          "prompt": "WORK",
+          "decision": "HOUSE",
+          "count": 1
+        },
+        {
+          "prompt": "LOVE",
+          "decision": "FRIEND",
+          "count": 1
+        },
+        {
+          "prompt": "Raise and lower a relaxed hand",
+          "decision": "BABY",
+          "count": 1
+        }
+      ],
+      "known": {
+        "attempts": 32,
+        "accepted": 29,
+        "outcomes": {
+          "correct": 27,
+          "rejected_known": 3,
+          "wrong_or_extra_word": 2
+        }
+      },
+      "motion": {
+        "attempts": 3,
+        "accepted": 1,
+        "outcomes": {
+          "rejected_negative": 2,
+          "false_accept": 1
+        }
+      },
+      "idle": {
+        "attempts": 3,
+        "accepted": 0,
+        "outcomes": {
+          "rejected_negative": 3
+        }
+      },
+      "checkpoint": "project/experiments/teammates_new8_lopo_20261226_v1/refit/1d_cnn.pt",
+      "sources": [
+        "project/experiments/webcam_external_new8_4721_13004/summary.json",
+        "project/experiments/webcam_external_new8_4721_13004/attempts.csv",
+        "project/experiments/webcam_external_new8_4721_13004/config.json"
+      ]
+    },
+    "familiar-words": {
+      "signerScope": "seen-in-training",
+      "duration": 2.5,
+      "confidence": 0.65,
+      "margin": 0.1,
+      "completed": 31,
+      "model": "1D CNN",
+      "labels": [
+        {
+          "label": "AGAIN",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "BATHROOM",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "CAT",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "EAT",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "FATHER",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "FINE",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "GOODBYE",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "GO_TO",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "HELLO",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "HELP",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "LEARN",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "LIKE",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "ME",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "MILK",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "MORE",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "MOTHER",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "NO",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "PLEASE",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "SIGN",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "SORRY",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "THANK_YOU",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "WANT",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "WATER",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "WHAT",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        },
+        {
+          "label": "YES",
+          "attempts": 1,
+          "correct": 1,
+          "rejected": 0,
+          "wrong": 0
+        }
+      ],
+      "misses": [
+        {
+          "prompt": "Raise and lower a relaxed hand",
+          "decision": "FATHER",
+          "count": 1
+        }
+      ],
+      "known": {
+        "attempts": 25,
+        "accepted": 25,
+        "outcomes": {
+          "correct": 25
+        }
+      },
+      "motion": {
+        "attempts": 3,
+        "accepted": 1,
+        "outcomes": {
+          "false_accept": 1,
+          "rejected_negative": 2
+        }
+      },
+      "idle": {
+        "attempts": 3,
+        "accepted": 0,
+        "outcomes": {
+          "rejected_negative": 3
+        }
+      },
+      "checkpoint": "project/experiments/team_vocab_clip_v1/full/1d_cnn/1d_cnn.pt",
+      "sources": [
+        "project/experiments/webcam_full_words_23646_4456/summary.json",
+        "project/experiments/webcam_full_words_23646_4456/attempts.csv",
+        "project/experiments/webcam_full_words_23646_4456/config.json"
+      ]
+    }
+  },
+  "pilots": {
+    "static": {
+      "protocol": "Kaggle image-level replay of the baseline seed and split rule; signer IDs unavailable",
+      "sizes": {
+        "train": 3910,
+        "val": 838,
+        "test": 838
+      },
+      "rows": [
+        {
+          "model": "SVM",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 0,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.989085514085514,
+          "recall_macro": 0.9866234424804405,
+          "f1_macro": 0.9869632934320983
+        },
+        {
+          "model": "Random Forest",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 0,
+          "accuracy": 0.9832935560859188,
+          "precision_macro": 0.9792400856739092,
+          "recall_macro": 0.9785433268489534,
+          "f1_macro": 0.9784274332937205
+        },
+        {
+          "model": "MLP",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 0,
+          "accuracy": 0.9892601431980907,
+          "precision_macro": 0.9876082308099852,
+          "recall_macro": 0.9851719492144683,
+          "f1_macro": 0.9856240761946174
+        },
+        {
+          "model": "SVM",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 1,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.989085514085514,
+          "recall_macro": 0.9866234424804405,
+          "f1_macro": 0.9869632934320983
+        },
+        {
+          "model": "Random Forest",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 1,
+          "accuracy": 0.986873508353222,
+          "precision_macro": 0.9840373313248135,
+          "recall_macro": 0.982731971085772,
+          "f1_macro": 0.9830142960255058
+        },
+        {
+          "model": "MLP",
+          "schema": "static_wrist_xyz_63_v1",
+          "copies": 1,
+          "accuracy": 0.9928400954653938,
+          "precision_macro": 0.9903685828685829,
+          "recall_macro": 0.9895224394105467,
+          "f1_macro": 0.9897414165939266
+        },
+        {
+          "model": "SVM",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 0,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.9890781956539337,
+          "recall_macro": 0.9857268759442673,
+          "f1_macro": 0.9868193975690996
+        },
+        {
+          "model": "Random Forest",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 0,
+          "accuracy": 0.986873508353222,
+          "precision_macro": 0.9821215289965289,
+          "recall_macro": 0.9801161361283643,
+          "f1_macro": 0.9809299355617495
+        },
+        {
+          "model": "MLP",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 0,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.989038770517429,
+          "recall_macro": 0.9867418529595863,
+          "f1_macro": 0.9875561217648441
+        },
+        {
+          "model": "SVM",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 1,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.9890781956539337,
+          "recall_macro": 0.9857268759442673,
+          "f1_macro": 0.9868193975690996
+        },
+        {
+          "model": "Random Forest",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 1,
+          "accuracy": 0.9904534606205251,
+          "precision_macro": 0.9862581331331332,
+          "recall_macro": 0.9850414078674948,
+          "f1_macro": 0.9855133117223689
+        },
+        {
+          "model": "MLP",
+          "schema": "static_wrist_xy_42_v1",
+          "copies": 1,
+          "accuracy": 0.9892601431980907,
+          "precision_macro": 0.9878132803213506,
+          "recall_macro": 0.9855513767691101,
+          "f1_macro": 0.9863486573817296
+        }
+      ],
+      "seed": 42,
+      "selected": {
+        "model": "MLP",
+        "schema": "static_wrist_xyz_63_v1",
+        "copies": 1,
+        "correct": 819,
+        "accuracy": 0.977326968973747,
+        "precision_macro": 0.9754084881229197,
+        "recall_macro": 0.9733136763699394,
+        "f1_macro": 0.9739840112392217
+      },
+      "sources": [
+        "project/experiments/20261225_static_pilot_v1/config.json",
+        "project/experiments/20261225_static_pilot_v1/validation_metrics.csv",
+        "project/experiments/20261225_static_pilot_v1/selected_test.json",
+        "project/experiments/20261225_static_pilot_v1/static_wrist_xyz_63_v1/aug_1/mlp/test_confusion.csv"
+      ]
+    },
+    "dynamic": {
+      "protocol": "Single-signer, stratified clip pilot using the archived baseline split manifest",
+      "sizes": {
+        "train": 138,
+        "val": 47,
+        "test": 47
+      },
+      "rows": [
+        {
+          "model": "SVM",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9444444444444444,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.9318181818181819
+        },
+        {
+          "model": "Random Forest",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9470899470899471,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.9342139342139342
+        },
+        {
+          "model": "LSTM",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.9574468085106383,
+          "precision_macro": 0.9592592592592593,
+          "recall_macro": 0.9555555555555555,
+          "f1_macro": 0.9553310886644221
+        },
+        {
+          "model": "GRU",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.8723404255319149,
+          "precision_macro": 0.892063492063492,
+          "recall_macro": 0.8666666666666667,
+          "f1_macro": 0.8722222222222222
+        },
+        {
+          "model": "1D CNN",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.9148936170212766,
+          "precision_macro": 0.9275132275132276,
+          "recall_macro": 0.914814814814815,
+          "f1_macro": 0.9112794612794612
+        },
+        {
+          "model": "BiGRU",
+          "schema": "v2_body_mask_196",
+          "copies": 0,
+          "accuracy": 0.9574468085106383,
+          "precision_macro": 0.9629629629629631,
+          "recall_macro": 0.9555555555555555,
+          "f1_macro": 0.9551066217732883
+        },
+        {
+          "model": "SVM",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9404761904761906,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.9320987654320988
+        },
+        {
+          "model": "Random Forest",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9574468085106383,
+          "precision_macro": 0.9656084656084656,
+          "recall_macro": 0.9555555555555555,
+          "f1_macro": 0.9566606233272901
+        },
+        {
+          "model": "LSTM",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9148936170212766,
+          "precision_macro": 0.9506172839506173,
+          "recall_macro": 0.911111111111111,
+          "f1_macro": 0.8941798941798942
+        },
+        {
+          "model": "GRU",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9537037037037037,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.9339025172358506
+        },
+        {
+          "model": "1D CNN",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9814814814814815,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9775533108866442
+        },
+        {
+          "model": "BiGRU",
+          "schema": "v2_body_mask_196",
+          "copies": 1,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9814814814814815,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9775533108866442
+        },
+        {
+          "model": "SVM",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9583333333333334,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.934235517568851
+        },
+        {
+          "model": "Random Forest",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 0.9148936170212766,
+          "precision_macro": 0.933862433862434,
+          "recall_macro": 0.911111111111111,
+          "f1_macro": 0.9103643270309938
+        },
+        {
+          "model": "LSTM",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 0.9574468085106383,
+          "precision_macro": 0.9656084656084656,
+          "recall_macro": 0.9555555555555555,
+          "f1_macro": 0.9566606233272901
+        },
+        {
+          "model": "GRU",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9814814814814815,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9775533108866442
+        },
+        {
+          "model": "1D CNN",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9841269841269842,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9791073124406459
+        },
+        {
+          "model": "BiGRU",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 0,
+          "accuracy": 1.0,
+          "precision_macro": 1.0,
+          "recall_macro": 1.0,
+          "f1_macro": 1.0
+        },
+        {
+          "model": "SVM",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 0.9361702127659575,
+          "precision_macro": 0.9444444444444444,
+          "recall_macro": 0.9333333333333333,
+          "f1_macro": 0.9318181818181819
+        },
+        {
+          "model": "Random Forest",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 0.9148936170212766,
+          "precision_macro": 0.933862433862434,
+          "recall_macro": 0.911111111111111,
+          "f1_macro": 0.9103643270309938
+        },
+        {
+          "model": "LSTM",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 0.9574468085106383,
+          "precision_macro": 0.9722222222222222,
+          "recall_macro": 0.9555555555555555,
+          "f1_macro": 0.9563492063492064
+        },
+        {
+          "model": "GRU",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9814814814814815,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9775533108866442
+        },
+        {
+          "model": "1D CNN",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 1.0,
+          "precision_macro": 1.0,
+          "recall_macro": 1.0,
+          "f1_macro": 1.0
+        },
+        {
+          "model": "BiGRU",
+          "schema": "v2_body_xy_98_v1",
+          "copies": 1,
+          "accuracy": 0.9787234042553191,
+          "precision_macro": 0.9814814814814815,
+          "recall_macro": 0.9777777777777779,
+          "f1_macro": 0.9775533108866442
+        }
+      ],
+      "seed": 42,
+      "selected": {
+        "model": "BiGRU",
+        "schema": "v2_body_xy_98_v1",
+        "copies": 0,
+        "correct": 45,
+        "accuracy": 0.9574468085106383,
+        "precision_macro": 0.9629629629629631,
+        "recall_macro": 0.9555555555555555,
+        "f1_macro": 0.9551066217732885
+      },
+      "sources": [
+        "project/experiments/20261225_dynamic_pilot_v1/config.json",
+        "project/experiments/20261225_dynamic_pilot_v1/validation_metrics.csv",
+        "project/experiments/20261225_dynamic_pilot_v1/selected_test.json",
+        "project/experiments/20261225_dynamic_pilot_v1/v2_body_xy_98_v1/aug_0/bigru/test_confusion.csv"
+      ]
+    }
+  },
+  "histories": [
+    {
+      "model": "1D CNN",
+      "points": [
+        {
+          "epoch": 1,
+          "f1": 0.36843929490988314
+        },
+        {
+          "epoch": 2,
+          "f1": 0.20880300590445516
+        },
+        {
+          "epoch": 3,
+          "f1": 0.2757088590421924
+        },
+        {
+          "epoch": 4,
+          "f1": 0.3364672364672365
+        },
+        {
+          "epoch": 5,
+          "f1": 0.3576923076923077
+        },
+        {
+          "epoch": 6,
+          "f1": 0.44454064454064457
+        },
+        {
+          "epoch": 7,
+          "f1": 0.46913580246913583
+        },
+        {
+          "epoch": 8,
+          "f1": 0.6203703703703705
+        },
+        {
+          "epoch": 9,
+          "f1": 0.6226970560303893
+        },
+        {
+          "epoch": 10,
+          "f1": 0.6825840825840825
+        },
+        {
+          "epoch": 11,
+          "f1": 0.7078723745390412
+        },
+        {
+          "epoch": 12,
+          "f1": 0.737950937950938
+        },
+        {
+          "epoch": 13,
+          "f1": 0.7923681257014591
+        },
+        {
+          "epoch": 14,
+          "f1": 0.7906445406445406
+        },
+        {
+          "epoch": 15,
+          "f1": 0.7483164983164983
+        },
+        {
+          "epoch": 16,
+          "f1": 0.7851851851851852
+        },
+        {
+          "epoch": 17,
+          "f1": 0.7839506172839505
+        },
+        {
+          "epoch": 18,
+          "f1": 0.7540238991219383
+        },
+        {
+          "epoch": 19,
+          "f1": 0.8092031425364757
+        },
+        {
+          "epoch": 20,
+          "f1": 0.7397124480457813
+        },
+        {
+          "epoch": 21,
+          "f1": 0.7910453743787076
+        },
+        {
+          "epoch": 22,
+          "f1": 0.7416688250021584
+        },
+        {
+          "epoch": 23,
+          "f1": 0.7499525166191833
+        },
+        {
+          "epoch": 24,
+          "f1": 0.7738496071829405
+        },
+        {
+          "epoch": 25,
+          "f1": 0.7919611252944585
+        },
+        {
+          "epoch": 26,
+          "f1": 0.8172161172161172
+        },
+        {
+          "epoch": 27,
+          "f1": 0.8064232064232064
+        },
+        {
+          "epoch": 28,
+          "f1": 0.8428731762065096
+        },
+        {
+          "epoch": 29,
+          "f1": 0.792368125701459
+        },
+        {
+          "epoch": 30,
+          "f1": 0.8506894340227673
+        },
+        {
+          "epoch": 31,
+          "f1": 0.8387846721180056
+        },
+        {
+          "epoch": 32,
+          "f1": 0.8107571440904775
+        },
+        {
+          "epoch": 33,
+          "f1": 0.7325390658723993
+        },
+        {
+          "epoch": 34,
+          "f1": 0.8433850100516767
+        },
+        {
+          "epoch": 35,
+          "f1": 0.8849607182940517
+        },
+        {
+          "epoch": 36,
+          "f1": 0.8219804886471552
+        },
+        {
+          "epoch": 37,
+          "f1": 0.9143658810325476
+        },
+        {
+          "epoch": 38,
+          "f1": 0.8951221617888285
+        },
+        {
+          "epoch": 39,
+          "f1": 0.8208304041637375
+        },
+        {
+          "epoch": 40,
+          "f1": 0.8259980759980761
+        },
+        {
+          "epoch": 41,
+          "f1": 0.8702063368730034
+        },
+        {
+          "epoch": 42,
+          "f1": 0.8951221617888285
+        },
+        {
+          "epoch": 43,
+          "f1": 0.909371492704826
+        },
+        {
+          "epoch": 44,
+          "f1": 0.9331088664421999
+        },
+        {
+          "epoch": 45,
+          "f1": 0.8609106942440276
+        },
+        {
+          "epoch": 46,
+          "f1": 0.8742023408690076
+        },
+        {
+          "epoch": 47,
+          "f1": 0.8964245630912298
+        },
+        {
+          "epoch": 48,
+          "f1": 0.82996632996633
+        },
+        {
+          "epoch": 49,
+          "f1": 0.9775533108866442
+        },
+        {
+          "epoch": 50,
+          "f1": 0.9368125701459036
+        },
+        {
+          "epoch": 51,
+          "f1": 0.9373219373219374
+        },
+        {
+          "epoch": 52,
+          "f1": 0.8685789519122853
+        },
+        {
+          "epoch": 53,
+          "f1": 0.8911335578002245
+        },
+        {
+          "epoch": 54,
+          "f1": 0.8911335578002245
+        },
+        {
+          "epoch": 55,
+          "f1": 0.8964245630912298
+        },
+        {
+          "epoch": 56,
+          "f1": 0.9173443840110507
+        },
+        {
+          "epoch": 57,
+          "f1": 0.9328843995510662
+        },
+        {
+          "epoch": 58,
+          "f1": 0.9143658810325478
+        },
+        {
+          "epoch": 59,
+          "f1": 0.9132996632996634
+        },
+        {
+          "epoch": 60,
+          "f1": 0.8859708193041527
+        },
+        {
+          "epoch": 61,
+          "f1": 0.8923681257014591
+        },
+        {
+          "epoch": 62,
+          "f1": 0.8678050344717012
+        },
+        {
+          "epoch": 63,
+          "f1": 0.8130233963567296
+        },
+        {
+          "epoch": 64,
+          "f1": 0.9328843995510662
+        },
+        {
+          "epoch": 65,
+          "f1": 0.8868125701459034
+        },
+        {
+          "epoch": 66,
+          "f1": 0.9312570145903479
+        },
+        {
+          "epoch": 67,
+          "f1": 0.9551066217732883
+        }
+      ],
+      "selectedEpoch": 49,
+      "source": "project/models/dynamic/1d_cnn_history.csv"
+    },
+    {
+      "model": "LSTM",
+      "points": [
+        {
+          "epoch": 1,
+          "f1": 0.13995726495726496
+        },
+        {
+          "epoch": 2,
+          "f1": 0.308994708994709
+        },
+        {
+          "epoch": 3,
+          "f1": 0.37962962962962965
+        },
+        {
+          "epoch": 4,
+          "f1": 0.4705026455026455
+        },
+        {
+          "epoch": 5,
+          "f1": 0.5859547859547859
+        },
+        {
+          "epoch": 6,
+          "f1": 0.6384838835819228
+        },
+        {
+          "epoch": 7,
+          "f1": 0.6052022052022052
+        },
+        {
+          "epoch": 8,
+          "f1": 0.668362501695835
+        },
+        {
+          "epoch": 9,
+          "f1": 0.7926875593542261
+        },
+        {
+          "epoch": 10,
+          "f1": 0.6786515953182621
+        },
+        {
+          "epoch": 11,
+          "f1": 0.8384270050936719
+        },
+        {
+          "epoch": 12,
+          "f1": 0.8047138047138047
+        },
+        {
+          "epoch": 13,
+          "f1": 0.824378707712041
+        },
+        {
+          "epoch": 14,
+          "f1": 0.7302228635561969
+        },
+        {
+          "epoch": 15,
+          "f1": 0.6997755331088664
+        },
+        {
+          "epoch": 16,
+          "f1": 0.7277364610697945
+        },
+        {
+          "epoch": 17,
+          "f1": 0.7929693763027096
+        },
+        {
+          "epoch": 18,
+          "f1": 0.7877384960718294
+        },
+        {
+          "epoch": 19,
+          "f1": 0.7692199775533108
+        },
+        {
+          "epoch": 20,
+          "f1": 0.7754369087702421
+        },
+        {
+          "epoch": 21,
+          "f1": 0.7592592592592592
+        },
+        {
+          "epoch": 22,
+          "f1": 0.8497755331088664
+        },
+        {
+          "epoch": 23,
+          "f1": 0.7592592592592593
+        },
+        {
+          "epoch": 24,
+          "f1": 0.7525087476067868
+        },
+        {
+          "epoch": 25,
+          "f1": 0.7563239229905896
+        },
+        {
+          "epoch": 26,
+          "f1": 0.7109262560242953
+        },
+        {
+          "epoch": 27,
+          "f1": 0.6647327980661314
+        },
+        {
+          "epoch": 28,
+          "f1": 0.8153025986359319
+        },
+        {
+          "epoch": 29,
+          "f1": 0.8424630924630924
+        },
+        {
+          "epoch": 30,
+          "f1": 0.7467840801174135
+        },
+        {
+          "epoch": 31,
+          "f1": 0.8047409380742714
+        },
+        {
+          "epoch": 32,
+          "f1": 0.789376672710006
+        },
+        {
+          "epoch": 33,
+          "f1": 0.8905162738496072
+        },
+        {
+          "epoch": 34,
+          "f1": 0.8451005784339117
+        },
+        {
+          "epoch": 35,
+          "f1": 0.8041033041033041
+        },
+        {
+          "epoch": 36,
+          "f1": 0.8451418951418952
+        },
+        {
+          "epoch": 37,
+          "f1": 0.8235690235690236
+        },
+        {
+          "epoch": 38,
+          "f1": 0.8118967452300785
+        },
+        {
+          "epoch": 39,
+          "f1": 0.8624739458072792
+        },
+        {
+          "epoch": 40,
+          "f1": 0.8589065255731922
+        },
+        {
+          "epoch": 41,
+          "f1": 0.8191900691900692
+        },
+        {
+          "epoch": 42,
+          "f1": 0.8718682552015885
+        },
+        {
+          "epoch": 43,
+          "f1": 0.8248985582318915
+        },
+        {
+          "epoch": 44,
+          "f1": 0.8895450228783562
+        },
+        {
+          "epoch": 45,
+          "f1": 0.8705214538547872
+        },
+        {
+          "epoch": 46,
+          "f1": 0.8435465768799103
+        },
+        {
+          "epoch": 47,
+          "f1": 0.8504489337822672
+        },
+        {
+          "epoch": 48,
+          "f1": 0.8275533108866442
+        },
+        {
+          "epoch": 49,
+          "f1": 0.8744187910854578
+        },
+        {
+          "epoch": 50,
+          "f1": 0.83337341670675
+        },
+        {
+          "epoch": 51,
+          "f1": 0.859319692653026
+        }
+      ],
+      "selectedEpoch": 33,
+      "source": "project/models/dynamic/lstm_history.csv"
+    },
+    {
+      "model": "GRU",
+      "points": [
+        {
+          "epoch": 1,
+          "f1": 0.16632996632996633
+        },
+        {
+          "epoch": 2,
+          "f1": 0.31439864483342744
+        },
+        {
+          "epoch": 3,
+          "f1": 0.4095638928972262
+        },
+        {
+          "epoch": 4,
+          "f1": 0.5406445406445406
+        },
+        {
+          "epoch": 5,
+          "f1": 0.5873015873015873
+        },
+        {
+          "epoch": 6,
+          "f1": 0.7081529581529582
+        },
+        {
+          "epoch": 7,
+          "f1": 0.8276094276094277
+        },
+        {
+          "epoch": 8,
+          "f1": 0.690373823707157
+        },
+        {
+          "epoch": 9,
+          "f1": 0.841919191919192
+        },
+        {
+          "epoch": 10,
+          "f1": 0.8722222222222222
+        },
+        {
+          "epoch": 11,
+          "f1": 0.7628205128205128
+        },
+        {
+          "epoch": 12,
+          "f1": 0.8558201058201057
+        },
+        {
+          "epoch": 13,
+          "f1": 0.8478114478114478
+        },
+        {
+          "epoch": 14,
+          "f1": 0.8628334628334628
+        },
+        {
+          "epoch": 15,
+          "f1": 0.8406112406112407
+        },
+        {
+          "epoch": 16,
+          "f1": 0.7067643685290744
+        },
+        {
+          "epoch": 17,
+          "f1": 0.8663126996460329
+        },
+        {
+          "epoch": 18,
+          "f1": 0.8576146076146077
+        },
+        {
+          "epoch": 19,
+          "f1": 0.8314740814740815
+        },
+        {
+          "epoch": 20,
+          "f1": 0.8545713545713546
+        },
+        {
+          "epoch": 21,
+          "f1": 0.8186134852801519
+        },
+        {
+          "epoch": 22,
+          "f1": 0.7994166327499661
+        },
+        {
+          "epoch": 23,
+          "f1": 0.8230158730158732
+        },
+        {
+          "epoch": 24,
+          "f1": 0.8096348096348096
+        },
+        {
+          "epoch": 25,
+          "f1": 0.8298460798460798
+        },
+        {
+          "epoch": 26,
+          "f1": 0.8373003539670206
+        },
+        {
+          "epoch": 27,
+          "f1": 0.7966416299749635
+        },
+        {
+          "epoch": 28,
+          "f1": 0.8332038332038332
+        }
+      ],
+      "selectedEpoch": 10,
+      "source": "project/models/dynamic/gru_history.csv"
+    }
+  ]
 }

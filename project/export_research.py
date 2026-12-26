@@ -12,6 +12,7 @@ PROJECT = Path(__file__).resolve().parent
 RUNS = PROJECT / 'experiments'
 OUTPUT = PROJECT.parent / 'frontend' / 'research-data' / 'dynamic-experiments.json'
 METRICS = ('accuracy', 'precision_macro', 'recall_macro', 'f1_macro')
+HISTORIES = {'1D CNN': '1d_cnn_history.csv', 'LSTM': 'lstm_history.csv', 'GRU': 'gru_history.csv'}
 
 
 def read_csv(path):
@@ -59,6 +60,14 @@ def rank(rows):
                   key=lambda row: row['f1_macro'], reverse=True)
 
 
+def history(path, model, selected_epoch):
+    points = [{'epoch': int(row['epoch']), 'f1': float(row['val_f1'])} for row in read_csv(path)]
+    require([point['epoch'] for point in points] == list(range(1, len(points) + 1)) and
+            all(0 <= point['f1'] <= 1 for point in points) and 1 <= selected_epoch <= len(points),
+            f'Invalid history in {source(path)}')
+    return dict(model=model, points=points, selectedEpoch=selected_epoch, source=source(path))
+
+
 def lopo(run):
     directory = RUNS / run
     metadata = read_json(directory / 'metadata.json')
@@ -92,6 +101,7 @@ def lopo(run):
             math.isclose(mean(item[key] for item in model_folds), row[key]) for key in METRICS),
             f'{run} fold means do not match')
     return dict(protocol='lopo', classes=labels, ranking=ranking, winner=winner, evaluations=evaluations,
+                featureSchema=metadata['feature_schema'], epochs=metadata['epochs'], seed=metadata['seed'],
                 participants=len({record['person'] for record in split}),
                 clips=len({record['clip'] for record in split}),
                 sources=[source(directory / file) for file in ('metadata.json', 'mean_metrics.csv', 'fold_metrics.csv')])
@@ -99,6 +109,7 @@ def lopo(run):
 
 def clip_holdouts():
     directory = RUNS / 'team_vocab_clip_v1'
+    config = read_json(directory / 'config.json')
     summary = read_json(directory / 'summary.json')
     split = read_csv(directory / 'splits.csv')
     require(len({row['clip'] for row in split}) == len(split), 'Clip split contains duplicate clips')
@@ -113,7 +124,8 @@ def clip_holdouts():
                 f'{arm} has inconsistent clip splits')
         arm_dir = directory / arm
         validation = arm_dir / 'validation_metrics.csv'
-        ranking = rank(read_csv(validation))
+        validation_rows = read_csv(validation)
+        ranking = rank(validation_rows)
         require(ranking[0]['model'] == winner, f'{arm} winner mismatch')
         model_dir = arm_dir / winner.lower().replace(' ', '_')
         path = model_dir / 'test_confusion.csv'
@@ -124,20 +136,116 @@ def clip_holdouts():
                           matrix=matrix, source=source(path), **accuracy)
         experiments[arm] = dict(protocol='clip_holdout', classes=labels, winner=winner, ranking=ranking,
                                 participants=len(split_people[0]), clips=len(records),
+                                featureSchema=config['schema'], epochs=config['epochs'], seed=config['seed'],
                                 train=counts['train'], validation=counts['val'], test=counts['test'],
                                 evaluations=[evaluation], sources=[source(directory / 'config.json'),
                                                                    source(directory / 'summary.json'), source(validation)])
     return experiments
 
 
+def pilot(task):
+    directory = RUNS / f'20261225_{task}_pilot_v1'
+    config = read_json(directory / 'config.json')
+    selection = read_json(directory / 'selected_test.json')
+    validation = directory / 'validation_metrics.csv'
+    selected = selection['selected']
+    sizes = config['split_sizes']
+    rows = read_csv(validation)
+    require(len(rows) == len({row['arm'] for row in rows}) and
+            set(row['schema'] for row in rows) == set(config['feature_schemas']) and
+            all(int(row['validation_samples']) == sizes['val'] and int(row['train_samples']) == sizes['train'] and
+                int(row['augmented_samples']) == sizes['train'] * int(row['aug_copies']) for row in rows) and
+            selected['arm'] == max(rows, key=lambda row: scores(row)['f1_macro'])['arm'] and
+            selection['samples'] == sizes['test'], f'{task} pilot split or selection mismatch')
+    tuning = [{'model': row['model'], 'schema': row['schema'], 'copies': int(row['aug_copies']),
+               **scores(row)} for row in rows]
+    metrics = scores(selection['historical_holdout'])
+    matrix_path = directory / selected['arm'] / 'test_confusion.csv'
+    _, correct = confusion(matrix_path, config['classes'], sizes['test'], metrics['accuracy'])
+    return dict(protocol=config['protocol'], sizes=sizes, rows=tuning, seed=config['seed'],
+                selected=dict(model=selected['model'], schema=selected['schema'], copies=selected['aug_copies'],
+                              correct=correct, **metrics),
+                sources=[source(directory / 'config.json'), source(validation),
+                         source(directory / 'selected_test.json'), source(matrix_path)])
+
+
+def webcam(run, model, checkpoint, signer_scope):
+    directory = RUNS / run
+    config = read_json(directory / 'config.json')
+    summary = read_json(directory / 'summary.json')
+    model_config = config['models'][model]
+    records = read_csv(directory / 'attempts.csv')
+    require(config['mode'] == 'timed' and model_config['path'].replace('\\', '/').endswith(f'/experiments/{checkpoint}') and
+            len(records) == summary['completed_windows'] == summary['planned_windows'] == len(config['prompts']),
+            f'{run} is not the expected completed timed run')
+    groups = {name: [] for name in ('known', 'unknown_motion', 'idle_no_hand')}
+    classes = set(model_config['classes']) - {'UNKNOWN'}
+    for number, (row, prompt) in enumerate(zip(records, config['prompts']), start=1):
+        target = row['target']
+        accepted = json.loads(row['accepted_words'])
+        require(int(row['attempt']) == number and row['model'] == model and [target, row['instruction']] == prompt and
+                int(row['segments']) == 1 and len(accepted) <= 1 and set(accepted) <= classes,
+                f'{run} has inconsistent timed attempt {number}')
+        if target in ('UNKNOWN', 'IDLE_NO_HAND'):
+            group = 'unknown_motion' if target == 'UNKNOWN' else 'idle_no_hand'
+            outcome = 'false_accept' if accepted else 'rejected_negative'
+        else:
+            require(target in classes, f'{run} prompted a label outside its model vocabulary')
+            group = 'known'
+            outcome = ('rejected_known' if not accepted else
+                       'correct' if accepted == [target] else 'wrong_or_extra_word')
+        require(row['outcome'] == outcome, f'{run} has inconsistent outcome for attempt {number}')
+        groups[group].append((target, row['instruction'], outcome, accepted[0] if accepted else None))
+    tallies = {}
+    for name, group in groups.items():
+        saved = summary['models'][model][name]
+        outcomes = Counter(row[2] for row in group)
+        accepted = sum(row[3] is not None for row in group)
+        require(dict(outcomes) == saved['outcomes'] and len(group) == saved['attempts'] and
+                accepted == saved['accepted_word_count'], f'{run} summary does not match the attempts')
+        rates = ({'word_coverage': accepted, 'correct_word_rate': outcomes['correct']} if name == 'known'
+                 else {'false_accept_rate': outcomes['false_accept']})
+        require(all(math.isclose(saved[key], count / len(group)) for key, count in rates.items()),
+                f'{run} saved rates do not match the attempts')
+        tallies[name] = dict(attempts=len(group), accepted=accepted, outcomes=dict(outcomes))
+    labels = {}
+    misses = Counter()
+    for target, instruction, outcome, decision in groups['known'] + groups['unknown_motion'] + groups['idle_no_hand']:
+        if target in classes:
+            labels.setdefault(target, Counter())[outcome] += 1
+        if outcome in ('wrong_or_extra_word', 'false_accept'):
+            misses[(target if target in classes else instruction, decision)] += 1
+    return dict(signerScope=signer_scope, duration=config['duration'], confidence=config['confidence'],
+                margin=config['margin'], completed=len(records), model=model_config['architecture'],
+                labels=[dict(label=label, attempts=sum(counts.values()), correct=counts['correct'],
+                             rejected=counts['rejected_known'], wrong=counts['wrong_or_extra_word'])
+                        for label, counts in sorted(labels.items())],
+                misses=[dict(prompt=prompt, decision=decision, count=count)
+                        for (prompt, decision), count in misses.items()],
+                known=tallies['known'], motion=tallies['unknown_motion'], idle=tallies['idle_no_hand'],
+                checkpoint=f'project/experiments/{checkpoint}',
+                sources=[source(directory / name) for name in ('summary.json', 'attempts.csv', 'config.json')])
+
+
 def main():
     experiments = {
         'lopo-9': lopo('team_lopo_09_v1'),
         'lopo-25': lopo('team_lopo_25_v1'),
+        'lopo-new8': lopo('teammates_new8_lopo_20261226_v1'),
         **clip_holdouts(),
     }
+    historical_models = PROJECT / 'models' / 'dynamic'
+    histories = [history(historical_models / HISTORIES[row['model']], row['model'], int(row['best_epoch']))
+                 for row in read_csv(historical_models / 'validation_metrics.csv')]
+    webcam_runs = {
+        'external-new8': webcam('webcam_external_new8_4721_13004', 'New8',
+                                'teammates_new8_lopo_20261226_v1/refit/1d_cnn.pt', 'outside-training'),
+        'familiar-words': webcam('webcam_full_words_23646_4456', 'Full',
+                                 'team_vocab_clip_v1/full/1d_cnn/1d_cnn.pt', 'seen-in-training'),
+    }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    manifest = {'version': 1, 'experiments': experiments}
+    manifest = {'version': 2, 'experiments': experiments, 'webcam': webcam_runs,
+                'pilots': {task: pilot(task) for task in ('static', 'dynamic')}, 'histories': histories}
     OUTPUT.write_text(json.dumps(manifest, indent=2, allow_nan=False) + '\n', encoding='utf-8')
     print(f'Exported {len(experiments)} reports to {OUTPUT.relative_to(PROJECT.parent)}')
 

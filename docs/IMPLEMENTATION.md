@@ -26,7 +26,7 @@ npm.cmd start
 npm.cmd run build
 ```
 
-Open `http://127.0.0.1:4200`. Camera permission is requested from the Translator after Start camera. Research serves only explicitly listed aggregate reports from `project/models/`. Keep the PNG matrix and report files together in each original baseline folder.
+Open `http://127.0.0.1:4200`. Camera permission is requested from the Translator after Start camera. Research serves the selected baseline reports from `project/models/` and the derived JSON export. Keep the PNG matrix and report files together in each original baseline folder.
 
 Run existing feature tests from the repository root:
 
@@ -35,17 +35,19 @@ Set-Location project
 ..\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Editorial photography and reference media are pending approval and provenance. The Angular scaffold uses local font stacks with system fallbacks.
+Editorial photography is pending. Academy serves reference photos and animations with documented provenance. The Angular site uses local font stacks with system fallbacks. [Academy assets](ACADEMY_ASSETS.md)
 
 ## Research result export
 
-Dynamic clips offers the archived single-signer baseline, both leave-one-signer-out development experiments and both clip holdouts from the shared and full vocabulary comparison. For a local regeneration from the saved run directories, run the following in CMD from the repository root:
+Research includes the archived baselines, three leave-one-signer-out development experiments, two clip holdouts, and two timed webcam runs. The eight-word external run has 38 completed windows. It includes 32 target signs, three other movements, and three no-hand prompts. The comparison run tested 25 signs with a signer seen during training. The webcam tables use the saved logs from the Python evaluator. The incomplete zero-window run and the static recording with mixed signing standards are excluded.
+
+To regenerate the aggregate file from the local saved artifacts, run this command in CMD from the repository root.
 
 ```cmd
 project\.venv\Scripts\python.exe project\export_research.py
 ```
 
-The exporter checks signer separation in LOPO, clip uniqueness in the clip holdouts, reported split sizes, model selection and confusion matrix totals before writing `frontend/research-data/dynamic-experiments.json`. The published file contains aggregate counts and scores only. Original manifests, recording identifiers, participant metadata, checkpoints and datasets stay outside the site. A clone can build the site from the derived report without the local experiments. The report provides a source path for each result.
+The exporter checks signer separation in LOPO, clip uniqueness in clip holdouts, split sizes, model selection, saved webcam outcomes and confusion matrix totals. It writes `frontend/research-data/dynamic-experiments.json` with aggregate counts, scores, source paths, and the archived dynamic validation curves. Recording identifiers, participant metadata, checkpoints and datasets stay local. The site can build from the committed aggregate file without the local experiment directories.
 
 ## Verification in this workspace
 
@@ -53,7 +55,7 @@ The exporter checks signer separation in LOPO, clip uniqueness in the clip holdo
 - Headless Chrome loaded all six routes at 1440 px and 390 px. The checks covered saved Research metrics and the dynamic confusion matrix, Academy mode selection, transcript insertion, copy, clear and undo, and preservation of the transcript when the camera stops. Chrome used a simulated camera for start, stop, preview mirroring and route cleanup. A simulated denial verified the permission error message.
 - All four existing Python feature tests passed. Both virtual environments passed `pip check`. The static checkpoint loaded with 63 features and 24 matching classes. The dynamic checkpoint loaded into `build_model` as a 1D CNN with matching class order and a 30 by 196 feature contract.
 - The build contains only the explicitly selected aggregate baseline files. Checkpoints, prepared data, participant clips and the participant-level split manifest remain local.
-- Physical camera input, mobile camera behavior and audible text-to-speech remain unverified. There is no repository frontend lint target. The current Research page provides dynamic history CSV downloads. Training curve plots and selection among future experiment versions are planned.
+- Physical browser camera input, mobile camera behavior and audible text-to-speech remain unverified. There is no repository frontend lint target. Research provides training curves and the original archived history CSV downloads.
 
 ## Local inference API
 
@@ -63,7 +65,7 @@ The exporter checks signer separation in LOPO, clip uniqueness in the clip holdo
 - `POST /api/v1/dynamic/clip` takes `application/json` with `schema` set to `mediapipe_holistic_unmirrored_v1`, integer `width` and `height` from the original frame, and `frames`. Each frame contains an increasing clip-relative `time_s` and 75 `landmarks` in pose, anatomical left hand, anatomical right hand order. Each point is `[x, y, z, visibility]` or `null`; hand visibility is `1` when present. The API accepts 4–240 frames spanning 0.4–10 seconds, with a 2 MiB request limit.
 - The response includes `status`, `label`, `candidates` with model scores, `model_version` and `detail`. Only `recognized` has a transcript-eligible label. `unknown`, `no_hand`, `uncertain` and `bad_recording` return a null label. Scores and the current score and margin thresholds are inherited from the Python demo.
 
-The Translator checks capabilities, then loads the pinned `@mediapipe/holistic` package on the first recording. Angular serves the model and WebAssembly assets locally. The 2.5-second recording samples up to 15 frames per second from the unmirrored video and scales the longest edge to at most 640 pixels. It holds those frames temporarily in memory and extracts landmarks after recording, so the detector's processing speed does not set the capture rate. Only landmark coordinates go to Python. The Translator presents one result for explicit confirmation. Rejecting a clip or stopping the camera clears the suggestion and preserves the transcript.
+Timed capture loads the local MediaPipe WebAssembly assets on first use. It samples up to 15 frames per second from the unmirrored video and scales the longest edge to at most 640 pixels. It keeps those frames temporarily in memory and extracts landmarks after recording, so detector processing speed does not set the capture rate. Short word clips use 2.5 seconds and the longer phrase option uses 4 seconds. Timed capture uses the same opt-in first-suggestion setting as Live signs.
 
 ### Browser detector compatibility
 
@@ -72,3 +74,26 @@ Chrome with `@mediapipe/holistic` 0.5.1675471629 and Python with MediaPipe 0.10.
 Both detectors placed the detected hand on the same anatomical side in 19 of 20 frames in each one-hand variant, with the opposite side absent. On 16 two-hand frames, the left hand was detected in all frames by both and the right hand in 15 by Python and 16 by Chrome. Median absolute difference in shared, valid normalized XY input features was 0.0081, 0.0169 and 0.0093 for the three sign clips respectively. Both pipelines returned identical decisions on all four clips, including rejection of the black control. The two-hand clip depicts a sign outside the demo vocabulary and was accepted as HELP by both pipelines, so agreement on it is a false accept. This small compatibility check measures geometry and decision agreement. Live webcam accuracy, rejection rates and latency are **Not measured yet**.
 
 For the browser flow, headless Chrome used `Hello1.ogv` as the simulated camera input. The Angular client sent 38 frames of landmarks to the running Python API, which returned HELLO. The transcript stayed empty until confirmation, and Undo removed the added word. A synthetic rejection response was used to check the rejection message. Stopping a capture prevented its request. The layout was checked at desktop width and 390 px.
+
+## Experimental hands-down Translator
+
+The Translator loads its live vocabulary from `/api/v1/translator/capabilities`. With all checkpoints present, this is 24 static letters and 38 isolated words and phrases. The lower–raise–lower workflow detects one signing event in the browser and submits a bounded landmark-only request to `/api/v1/translator/event`. Both shoulders need to remain in frame. At rest, hands can be lower in the picture or below the frame. If hand tracking disappears without evidence of lowering, the result is offered for review. A long capture gap resets the active clip. Raw frames are held briefly in the browser only when needed for the separate Hands detector. The transcript supports automatic insertion, review, typing and Undo. A new rest posture can rearm the same sign, and consecutive letters in the fingerspelling sequence form a word.
+
+Academy practice quizzes at `/academy/practice` use the lesson library and loaded Academy model capabilities. Recognition questions use local reference photos and complete animations. Camera questions reuse the lesson capture and progress flow. Round results stay in the current quiz session. Actual camera attempts also update saved Academy progress.
+
+The full-vocabulary head provides the 30 existing dynamic labels, and the separate eight-word refit provides the new labels. Focused contexts restrict the candidate vocabulary. In mixed mode, a stable letter ranks above word candidates that missed their automatic gate. Conflicting strong results require review. The eight-word head has low automatic coverage in mixed mode because its closed-set predictions often score outside words highly. Use its focused context for successive new words.
+
+When MY_NAME_IS is added automatically or confirmed manually, the Translator temporarily requests the letters-only model. Accepted letters join into one name. Space closes the name, restores the previous context and invalidates any pending letter result. Undo can restore the name context. The default insertion setting uses review for timed clips outside the name entry flow.
+
+The optional **Always add first suggestion** setting inserts the first candidate from a completed sign, including candidates returned for review. Events with no suggested label prompt a retry. The setting also preserves explicit confirmation for the J/Z pilot. The existing model thresholds and candidate order apply in all insertion modes.
+
+The J/Z pilot uses five clips per letter from one signer and session. The split reserves one clip per letter for validation and one per letter for the clip holdout. It reuses locked development splits for negative motion examples and adds jitter and stationary examples to training only. The selected random forest recognized one of two validation letters and both held-out letters. It accepted none of the 183 other motion clips in either split. The results describe isolated clips. New-signer and continuous-camera results are **Not measured yet**. The Translator offers J and Z for confirmation in All signs and Fingerspelling, including name entry. Academy offers a local camera check.
+
+To train the checkpoint from the repository root in PowerShell, run this command with the source archive and a fresh output directory. The API loads the reviewed local run at `project/experiments/motion_letters_jz_balanced_v1`.
+
+```powershell
+$archiveJZ = Join-Path $env:USERPROFILE 'Downloads/Telegram Desktop/Nurlybay_s01 j(3).zip'
+project\.venv\Scripts\python.exe project\train_motion_letters.py $archiveJZ project\experiments\motion_letters_jz_balanced_v1
+```
+
+`project/calibrate_translator.py` writes `backend/translator_gates.json` using the historical static image validation split, the full-vocabulary validation clips, and development folds for the eight-word experiment. Mixed-mode selection caps observed acceptance of other examples at 18% for the full model and 10% for the eight-word model. The updated full-model mixed gate correctly accepts 117 of 172 known validation clips and accepts 22 of 131 other examples. Its previous gate correctly accepted 86 known clips and accepted 10 other examples on the same data. The file records each gate and its validation counts. Continuous webcam accuracy is **Not measured yet**. The external 38-window test is excluded from calibration. See `frontend/tests/gesture-rest.test.mjs` and `backend/tests/test_translator.py` for boundary and scoring checks.

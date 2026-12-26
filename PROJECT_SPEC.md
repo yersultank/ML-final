@@ -17,7 +17,7 @@ The first release is an isolated-sign classifier with limited continuous recogni
 - Target: all 26 ASL letters, digits 0–9, eventually 30–50 common words/short expressions.
 - Present trained static checkpoint: 24 letters (A–I, K–Y, excluding J/Z).
 - Present dynamic checkpoint: GOODBYE, HELLO, HELP, NO, PLEASE, SORRY, THANK_YOU, YES, UNKNOWN.
-- J and Z, digits and additional signs are planned; activate them only when a validated model and accurate reference materials are available.
+- J and Z are available in the local motion-letter pilot with confirmation in the Translator. Digits and further signs require validated models and accurate reference materials.
 - Similar handshapes such as O/0 or F/9 may require contextual disambiguation. Do not assume orientation alone resolves every case.
 - Academy has known lesson context. Translator may offer candidate alternatives or request clarification rather than silently guessing.
 - Academy and verifiable ML results take priority if the deadline becomes tight.
@@ -100,22 +100,23 @@ Keep existing artifacts unchanged and label every new run with a unique experime
 
 ## 4. Product routes and MVP acceptance
 
-Suggested routes (names may be adapted consistently): /, /translator, /academy, /academy/:lesson or /practice, /research, /pricing, /about. All links must work, with coherent navigation and mobile layout. No accounts, payments, leaderboard, complex gamification, enterprise dashboards, multilingual UI, or database of users in this release.
+Suggested routes (names may be adapted consistently): /, /translator, /academy, /academy/:lesson or /practice, /research, /about. All links must work, with coherent navigation and mobile layout. No accounts, payments, leaderboard, complex gamification, enterprise dashboards, multilingual UI, or database of users in this release.
 
 ### 4.1 Home — balanced, five sections
 1. Hero: product mission, one primary Start Learning action and secondary Try Translator. Authentic editorial photo of people communicating, not a floating mockup.
 2. Social impact: explain educational/communication problem factually without invented statistics.
 3. Translator and Academy: concise authentic product previews, direct actions.
 4. Research: expose the actual research contribution and link to Model Performance.
-5. Business: explain potential Freemium/organizational value, link Pricing/About. Shared footer.
+5. About: link to the project mission and describe how the free demo supports sign language practice. Shared footer.
 
 Avoid text that merely repeats surrounding UI. Do not claim full A–Z, all numbers or broad vocabulary are already recognized. Use actual supported labels.
 
 ### 4.2 Translator — professional tool
 - Webcam preview; start/stop; camera status, permission and connection states; optional landmark overlay and mirror preview toggle. Preview mirroring must not alter inference input.
 - Detected sign, model score and alternatives when available. No false score presented as guaranteed correctness.
-- Hybrid acceptance: automatically append stable/high-confidence, segmented recognized signs; ambiguous results require confirmation/retry. Manual confirm mode available. Do not append every frame; allow repeating same letter/sign after verified new event or explicit confirmation. Never append UNKNOWN, UNCERTAIN, NO HAND or other rejection.
+- Hybrid acceptance defaults to automatic insertion of clear segmented signs. The user can opt in to inserting the first suggestion from a completed sign, or choose manual confirmation for every result. J and Z use confirmation during the motion-letter pilot. Allow repeats after a new event or explicit confirmation. Never append UNKNOWN, UNCERTAIN, NO HAND or other rejection.
 - Editable transcript, space, punctuation/manual edits, undo, clear, copy, text-to-speech with capability fallback. Preserve text if camera/backend goes offline.
+- An accepted MY_NAME_IS switches the Translator to fingerspelling for the name, with consecutive letters joined into one word. Space ends the name and restores the preceding signing context.
 - No technical static/dynamic model switch required for user. Use context if needed to disambiguate letter/digit/word. If continuous segmentation is not validated, explicitly provide single-clip mode and distinguish experimental live preview from accepted continuous translation. Avoid hallucinated grammar.
 - Camera can be stopped instantly and tracks cleaned up when leaving route. Permission only in response to a user action. No raw recording saved by default.
 
@@ -133,8 +134,8 @@ AI Feedback:
 ### 4.4 Model Performance (/research)
 Tab between Static and Dynamic; select experiments or dataset versions. Read results from real artifact/registry files or a documented export derived from them, with labels/provenance. Show split protocol, class counts, train/val/test sizes, model ranking by validation macro-F1, held-out scores for winner, per-class report, confusion matrix, training curves if saved, latency/coverage only if measured, webcam limitations and conclusions. Display units and sample counts prominently; compare within same task/protocol. Clearly mark current single-signer pilot and lack of independent testing. Planned/missing experiments show “Not measured yet”; never fabricate placeholders, curves, participants or results. Do not train models from website.
 
-### 4.5 Pricing and About
-English, concise: Free baseline Translator and initial lessons; Premium concept for advanced learning, feedback and analytics; organizations/B2B contact or information. Hypothetical demo pricing explicitly labeled (e.g. $7.99/month only if designated proposed, not validated). No checkout, paid gates, real subscriptions, real leads sent without explicit configuration. About describes mission, team if names known, social impact and honest system limits; no invented endorsements. Entire implemented demo usable free.
+### 4.5 About
+Describe the mission, the role of sign languages in accessible communication, the research methods, and the scope of the demo in English. Link to the learning, recognition, and research tools. The entire implemented demo is free.
 
 ## 5. Design system (approved)
 Visual direction: **Research + Human-centered.** Home communicates social value with real people photography; Academy and Translator read as real professional working tools; Research is an editorial research report/lab. One coherent system.

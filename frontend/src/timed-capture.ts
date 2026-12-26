@@ -1,13 +1,22 @@
-import type { HolisticDetector } from './holistic';
-import type { ClipFrame, TimedClip } from './inference';
-
 const CLIP_SECONDS = 2.5;
 const SAMPLE_RATE = 15;
 const MAX_IMAGE_EDGE = 640;
 
 export class ClipCaptureError extends Error {}
 
-function nextFrame(video: HTMLVideoElement, signal: AbortSignal) {
+export interface FrameDetector<T> {
+  reset(): void;
+  detect(image: HTMLCanvasElement): Promise<T>;
+  close(): Promise<void>;
+}
+
+export interface CapturedClip<T> {
+  width: number;
+  height: number;
+  frames: { time_s: number; landmarks: T }[];
+}
+
+export function nextFrame(video: HTMLVideoElement, signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<number>((resolve, reject) => {
     const handle = video.requestVideoFrameCallback((_, frame) => {
@@ -22,8 +31,8 @@ function nextFrame(video: HTMLVideoElement, signal: AbortSignal) {
   });
 }
 
-export async function captureClip(video: HTMLVideoElement, detector: HolisticDetector, signal: AbortSignal,
-                                  onCaptured: () => void): Promise<TimedClip> {
+export async function captureClip<T>(video: HTMLVideoElement, detector: Pick<FrameDetector<T>, 'reset' | 'detect'>, signal: AbortSignal,
+                                     onCaptured: () => void, duration = CLIP_SECONDS): Promise<CapturedClip<T>> {
   const sourceWidth = video.videoWidth;
   const sourceHeight = video.videoHeight;
   if (!sourceWidth || !sourceHeight) throw new ClipCaptureError('Camera frames are unavailable.');
@@ -36,7 +45,7 @@ export async function captureClip(video: HTMLVideoElement, detector: HolisticDet
   const context = canvas.getContext('2d');
   if (!context) throw new ClipCaptureError('Camera frames are unavailable.');
   const snapshots: { time: number; image: ImageBitmap }[] = [];
-  const frames: ClipFrame[] = [];
+  const frames: CapturedClip<T>['frames'] = [];
   let start: number | undefined;
   let last = -1;
   const recording = AbortSignal.any([signal, AbortSignal.timeout(9000)]);
@@ -49,7 +58,7 @@ export async function captureClip(video: HTMLVideoElement, detector: HolisticDet
       }
       start ??= time;
       const relative = time - start;
-      if (relative > CLIP_SECONDS) break;
+      if (relative > duration) break;
       // Sample at fixed media-time intervals so detector speed cannot drop camera frames.
       if (relative + .001 < snapshots.length / SAMPLE_RATE || relative <= last) continue;
       context.drawImage(video, 0, 0, width, height);

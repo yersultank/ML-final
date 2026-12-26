@@ -1,29 +1,8 @@
 import type { Holistic, InputMap, NormalizedLandmark, Results } from '@mediapipe/holistic';
+import { detectorConstructor, detectorFile } from './detector-script';
 
 export type Landmark = [x: number, y: number, z: number, visibility: number] | null;
-type HolisticConstructor = typeof Holistic;
-
-let constructorRequest: Promise<HolisticConstructor> | undefined;
-
-function loadHolistic(): Promise<HolisticConstructor> {
-  if (!constructorRequest) {
-    constructorRequest = new Promise<HolisticConstructor>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = new URL('detector/holistic/holistic.js', document.baseURI).href;
-      script.onload = () => {
-        const browser = window as Window & { Holistic?: HolisticConstructor };
-        if (browser.Holistic) resolve(browser.Holistic);
-        else reject(new Error('The landmark detector could not load.'));
-      };
-      script.onerror = () => reject(new Error('The landmark detector could not load.'));
-      document.head.append(script);
-    }).catch(error => {
-      constructorRequest = undefined;
-      throw error;
-    });
-  }
-  return constructorRequest;
-}
+export const HOLISTIC_SCHEMA = 'mediapipe_holistic_unmirrored_v1';
 
 function readGroup(points: NormalizedLandmark[] | undefined, size: number, hand: boolean): Landmark[] {
   if (points?.length !== size) return Array<Landmark>(size).fill(null);
@@ -50,9 +29,9 @@ export class HolisticDetector {
   }
 
   static async create(): Promise<HolisticDetector> {
-    const Holistic = await loadHolistic();
+    const Holistic = await detectorConstructor<typeof import('@mediapipe/holistic').Holistic>('holistic', 'Holistic');
     const holistic = new Holistic({
-      locateFile: file => new URL(`detector/holistic/${file}`, document.baseURI).href,
+      locateFile: file => detectorFile('holistic', file),
     });
     holistic.setOptions({
       selfieMode: false, modelComplexity: 1, smoothLandmarks: true,

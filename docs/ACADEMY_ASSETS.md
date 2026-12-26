@@ -1,0 +1,20 @@
+# Academy reference media and model use
+
+## Reference rights
+
+- The 26 letter photographs are individual crops from [ABC pict.png by Cwterp](https://commons.wikimedia.org/wiki/File:ABC_pict.png), dedicated to the public domain by its author. Academy retains the original orientation and motion marks and stores the crops as WebP. Some chart views are from the signer’s side. J and Z include motion instructions and use the optional local motion-letter checkpoint for camera checks.
+- Academy includes 34 complete local animations for its 32 words and two phrase labels, plus six short local clips used to illustrate the components of four additional phrases. The `hello.webp` file converts [Hello1.ogv by E5SUON](https://commons.wikimedia.org/wiki/File:Hello1.ogv) to a silent animation with brighter shadows under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The other local animations are resized, silent animated WebP conversions of published teal-background clips from ASL Signbank under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Each lesson links to the corresponding original entry. The licenses apply to the media files. The ASL Signbank recordings are included for this noncommercial university demo. [ASL Signbank use conditions](https://aslsignbank.com/about/conditions/)
+- The catalog also stores the exact dictionary entry, video ID and contributor for each of 38 examples available through the official [Sign ASL embed](https://www.signasl.org/about). The four additional phrases can open their full demonstrations in an isolated frame. In this workspace the host denied playback for some remote videos, so those lessons offer local animations of the component signs and a link to the complete reference. The sequence of local component examples is not a complete phrase recording. The Sign ASL clips are streamed on request and are not redistributed or used for training.
+- Spoken labels use the browser's speech synthesis. User camera video stays in memory in the browser. The local Python API receives only landmark coordinates and the practice target. Browser storage holds attempt and correct-match counts, with a session fallback.
+
+Hochgesang, J. A., Crasborn, O., & Lillo-Martin, D. (2026 [2017–2026]). *ASL Signbank*. [Dictionary](https://aslsignbank.com/) · [DOI](https://doi.org/10.6084/m9.figshare.9741788)
+
+## Camera scoring
+
+The local API exposes loaded Academy checkpoints at `/api/v1/academy/capabilities`. It accepts lesson checks at `/api/v1/academy/<model>/check`. Letters use MediaPipe Hands on unmirrored frames and the same handedness convention, 63-feature preprocessing and temporal voting as the Python static demo. Dynamic lessons use MediaPipe Holistic and the timed classifier. Model selection uses the core refit where available, the eight-new-word refit for its vocabulary, and the 30-label research model for the remaining labels. A missing checkpoint disables the corresponding check while the lesson remains available.
+
+The feedback distinguishes a recognized match from a different top label. It also reports visible capture problems such as missing hands, multiple hands for a letter or insufficient shoulder visibility. The lesson cue guides a retry. The system does not infer a precise finger or motion correction from class scores. Physical webcam accuracy for this Academy workflow is **Not measured yet**.
+
+## Verification
+
+Browser and Python MediaPipe Hands agreed on handedness for all 16 source and mirrored photo variants used in the compatibility check. The median absolute difference across normalized feature values was 0.0021, and the static classifier decisions agreed on 13 of 16 variants. This small compatibility check does not estimate webcam accuracy. Chrome with a simulated camera exercised the letter L as a correct match, the same input against lesson M as a different sign, and HELLO as a correct dynamic match. The full-vocabulary endpoint was exercised on saved examples of the five phrase classes. Those examples verify inference plumbing and do not constitute a new evaluation split.

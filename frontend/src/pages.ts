@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -18,12 +18,12 @@ import { RouterLink } from '@angular/router';
     <section class="frame section split">
       <p class="eyebrow">Social impact</p>
       <div><h2>More ways to practice ASL</h2>
-      <p>Learners need clear references and opportunities to repeat signs. The Academy design pairs examples with practice, while the research investigates when webcam recognition can provide reliable feedback.</p></div>
+      <p>Learners need clear references and opportunities to repeat signs. Academy pairs examples with guided and self-directed webcam practice.</p></div>
     </section>
     <section class="surface">
       <div class="frame section two-col">
         <div><h2>Translator</h2><p>Record an isolated ASL sign and review the model’s suggestion before adding it to your transcript.</p><a routerLink="/translator">Open translator →</a></div>
-        <div><h2>Academy</h2><p>Explore the planned guided and free-practice paths for letters, numbers, words and phrases.</p><a routerLink="/academy">Explore Academy →</a></div>
+        <div><h2>Academy</h2><p>Study letters, words and phrases with reference media and optional camera checks.</p><a routerLink="/academy">Explore Academy →</a></div>
       </div>
     </section>
     <section class="frame section split">
@@ -32,8 +32,8 @@ import { RouterLink } from '@angular/router';
     </section>
     <section class="surface">
       <div class="frame section split">
-        <p class="eyebrow">Business concept</p>
-        <div><h2>Free to explore</h2><p>The university demo is free. The business concept considers additional learning tools and support for organizations.</p><a routerLink="/pricing">See the concept →</a></div>
+        <p class="eyebrow">About the project</p>
+        <div><h2>Making ASL practice easier to start</h2><p>SignBridge is a free university demo built around self-paced practice, editable recognition and transparent research.</p><a routerLink="/about">Explore the project →</a></div>
       </div>
     </section>
   `,
@@ -41,60 +41,78 @@ import { RouterLink } from '@angular/router';
 export class Home {}
 
 @Component({
-  template: `
-    <div class="frame page">
-      <p class="eyebrow">ASL practice</p>
-      <h1>Academy</h1>
-      <p class="intro">Lessons open once an approved ASL reference and a compatible browser model are available.</p>
-      <div class="actions" role="group" aria-label="Practice mode">
-        <button [attr.aria-pressed]="guided()" (click)="guided.set(true)">Guided learning</button>
-        <button [attr.aria-pressed]="!guided()" (click)="guided.set(false)">Free practice</button>
-      </div>
-      <p>{{ guided() ? 'Suggested order for future lessons.' : 'Choose any module once its lessons become available.' }}</p>
-      <ul class="module-list">
-        @for (module of modules; track module.name) {
-          <li><div><h2>{{ module.name }}</h2><p>{{ module.note }}</p></div><span class="status">Unavailable</span></li>
-        }
-      </ul>
-      <section><h2>Practice progress</h2><p>Progress will appear after your first verified lesson attempt.</p></section>
-    </div>
-  `,
-})
-export class Academy {
-  readonly guided = signal(true);
-  readonly modules = [
-    { name: 'Letters', note: 'Approved references and browser model integration pending.' },
-    { name: 'Numbers', note: 'Digit collection and evaluation planned.' },
-    { name: 'Words', note: 'Lessons need approved reference clips.' },
-    { name: 'Phrases', note: 'Vocabulary and evaluation planned.' },
-  ];
-}
-
-@Component({
   imports: [RouterLink],
   template: `
-    <div class="frame page">
-      <p class="eyebrow">Hypothetical business concept</p><h1>Pricing</h1>
-      <p class="intro">All implemented demonstration features are free.</p>
-      <div class="two-col section">
-        <section><h2>Free demo</h2><p>Explore the research results and try the Translator workspace.</p><a routerLink="/translator">Open translator →</a></section>
-        <section><h2>Premium concept</h2><p>Advanced lessons, feedback and practice history are possible future offerings.</p></section>
+    <header class="surface">
+      <div class="frame page">
+        <p class="eyebrow">University machine learning project</p>
+        <h1>About SignBridge AI</h1>
+        <p class="intro">SignBridge AI is a free browser demo for practicing American Sign Language (ASL)
+          and studying how machine learning recognizes individual signs.</p>
+        <p>We built it around a practical goal. A learner with a webcam can watch an example,
+          try the sign, and see what the model recognized. Researchers can inspect the data behind those results.</p>
       </div>
-      <section><h2>Organizations</h2><p>Classroom practice materials and program support are concepts for future evaluation.</p></section>
-    </div>
-  `,
-})
-export class Pricing {}
+    </header>
 
-@Component({
-  imports: [RouterLink],
-  template: `
-    <div class="frame page">
-      <p class="eyebrow">University Machine Learning project</p><h1>About SignBridge AI</h1>
-      <p class="intro">We study how webcam landmark features can support recognition of isolated ASL signs and how those results can inform learning tools.</p>
-      <section class="section"><h2>What the research covers</h2><p>The static baseline uses held-out images. The dynamic baseline uses clips from one signer. Evaluation with independent signers remains planned.</p><a routerLink="/research">Read the results →</a></section>
-      <section><h2>Scope of the demonstration</h2><p>Use SignBridge for research and educational exploration. For interpretation or high-stakes communication, use a qualified interpreter.</p></section>
-    </div>
+    <section class="frame section split about-section" aria-labelledby="about-access">
+      <h2 id="about-access">Why access to sign languages matters</h2>
+      <div>
+        <p>Sign languages are natural languages with their own grammar and histories. They are part of the
+          cultural and linguistic identities of Deaf communities around the world. ASL is one of those languages.
+          <a href="https://www.un.org/observances/sign-languages-day">United Nations · International Day of Sign Languages</a></p>
+        <p>Access to sign languages makes it easier to learn, participate in public life, and communicate with
+          family and friends. For someone beginning ASL, having examples they can replay at home can make
+          regular practice easier to fit into their day.</p>
+        <p>Technology for sign languages benefits from Deaf leadership in setting goals, designing tools,
+          and evaluating them with the people who will use them.
+          <a href="https://wfdeaf.org/resources/sign-language-rights/">World Federation of the Deaf · Sign Language Rights</a></p>
+      </div>
+    </section>
+
+    <section class="surface" aria-labelledby="about-demo">
+      <div class="frame section">
+        <h2 id="about-demo">What you can do in the demo</h2>
+        <div class="two-col about-demo">
+          <section>
+            <h3>Practice in Academy</h3>
+            <p>Explore letters, words, and short phrases at your own pace. Use the reference media to
+              study a sign, then try a quiz or an optional camera check. Learners can repeat an exercise
+              as often as they need.</p>
+            <a routerLink="/academy">Open Academy →</a>
+          </section>
+          <section>
+            <h3>Build a transcript in Translator</h3>
+            <p>Show one supported sign at a time. Review suggestions and edit the transcript directly.
+              When the model is uncertain, it can suggest alternatives or ask you to retry.</p>
+            <a routerLink="/translator">Open Translator →</a>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section split about-section" aria-labelledby="about-research">
+      <h2 id="about-research">How we research recognition</h2>
+      <div>
+        <p>The browser extracts landmark coordinates from the webcam feed. The local recognition service
+          receives those coordinates. This lets us study hand shape for static letters and movement across
+          frames for words, phrases, and motion letters.</p>
+        <p>Images, recorded clips, and timed webcam prompts answer different questions about performance.
+          For example, the timed pilot with one signer outside training covered eight words. The Research
+          page shows the sample sizes, rejection outcomes, and how the recordings were split.</p>
+        <a routerLink="/research">Explore the research results →</a>
+      </div>
+    </section>
+
+    <section class="frame section split about-section about-scope" aria-labelledby="about-scope">
+      <h2 id="about-scope">Where it fits</h2>
+      <div>
+        <p>Use SignBridge for practice and experimentation with a limited ASL vocabulary. A model match
+          tells you what the system recognized. A Deaf educator can give feedback on signing in context,
+          and a qualified interpreter is appropriate for situations that require interpretation.</p>
+        <p>Camera use is optional. Live video stays in the browser, and Academy practice progress is
+          kept in that browser.</p>
+      </div>
+    </section>
   `,
 })
 export class About {}

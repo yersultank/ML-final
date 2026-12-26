@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterLink, RouterLinkActive, RouterOutlet, withInMemoryScrolling } from '@angular/router';
-import { About, Academy, Home, MissingPage, Pricing } from './pages';
+import { About, Home, MissingPage } from './pages';
+import { Academy, AcademyLesson } from './academy';
+import { AcademyQuiz } from './academy-quiz';
 import { Research } from './research';
 import { Translator } from './translator';
 
@@ -24,7 +26,7 @@ import { Translator } from './translator';
     <footer class="site-footer">
       <div class="frame footer-inner">
         <span>SignBridge AI · University Machine Learning project</span>
-        <a routerLink="/about">About and limitations</a>
+        <a routerLink="/about">About SignBridge AI</a>
       </div>
     </footer>
   `,
@@ -34,7 +36,6 @@ class App {
     { name: 'Translator', path: '/translator' },
     { name: 'Academy', path: '/academy' },
     { name: 'Research', path: '/research' },
-    { name: 'Pricing', path: '/pricing' },
     { name: 'About', path: '/about' },
   ];
 }
@@ -45,8 +46,10 @@ bootstrapApplication(App, {
       { path: '', component: Home, title: 'SignBridge AI' },
       { path: 'translator', component: Translator, title: 'Translator | SignBridge AI' },
       { path: 'academy', component: Academy, title: 'Academy | SignBridge AI' },
+      { path: 'academy/practice', component: AcademyQuiz, title: 'Practice quiz | SignBridge AI' },
+      { path: 'academy/:lesson', component: AcademyLesson, title: 'ASL lesson | SignBridge AI' },
       { path: 'research', component: Research, title: 'Model Performance | SignBridge AI' },
-      { path: 'pricing', component: Pricing, title: 'Pricing | SignBridge AI' },
+      { path: 'pricing', redirectTo: 'about', pathMatch: 'full' },
       { path: 'about', component: About, title: 'About | SignBridge AI' },
       { path: '**', component: MissingPage, title: 'Page unavailable | SignBridge AI' },
     ], withInMemoryScrolling({ scrollPositionRestoration: 'top' })),

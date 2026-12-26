@@ -22,6 +22,16 @@
                 "output": "detector/holistic"
               },
               {
+                "input": "node_modules/@mediapipe/hands",
+                "glob": "{hands.js,hands.binarypb,hands_solution_*,hand_landmark_full.tflite}",
+                "output": "detector/hands"
+              },
+              {
+                "input": "academy-assets",
+                "glob": "{alphabet/*.webp,motion/*.webp,reference-player.html}",
+                "output": "academy-media"
+              },
+              {
                 "input": "../project/models/static",
                 "glob": "{metadata.json,validation_metrics.csv,test_report.txt,confusion_matrix.png}",
                 "output": "research-data/static"

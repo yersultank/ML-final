@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASL reference player</title>
+<style>
+  body { margin: 0; color: #192f2b; background: #faf9f6; font: 16px system-ui, sans-serif; }
+  blockquote { margin: .75rem; }
+  a { color: #167565; }
+</style>
+<main></main>
+<script>
+  const params = new URL(location.href).searchParams;
+  const ref = params.get('ref');
+  const word = params.get('word');
+  const main = document.querySelector('main');
+  if (!/^[a-z0-9]{10}$/.test(ref ?? '') || !/^[a-z]+(?:-[a-z]+)*$/.test(word ?? '')) {
+    main.textContent = 'Reference unavailable.';
+  } else {
+    const card = document.createElement('blockquote');
+    card.className = 'signasldata-embed';
+    card.dataset.vidref = ref;
+    card.dataset.wordhint = word;
+    card.dataset.sdTheme = 'light';
+    card.dataset.eager = '';
+    const source = document.createElement('a');
+    source.href = `https://www.signasl.org/sign/${word}#${ref}`;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = 'Watch the example on Sign ASL';
+    card.append(source);
+    main.append(card);
+    const script = document.createElement('script');
+    script.src = 'https://embed.signasl.org/widgets.js';
+    script.onerror = () => card.prepend('The embedded video could not load. ');
+    card.addEventListener('signasl:embed-error', () => card.prepend('The embedded video could not load. '));
+    const observer = new MutationObserver(() => {
+      const player = main.firstElementChild?.shadowRoot;
+      if (!player) return;
+      observer.disconnect();
+      const video = player.querySelector('video');
+      video?.addEventListener('error', () => {
+        const notice = document.createElement('p');
+        notice.setAttribute('role', 'status');
+        notice.textContent = 'The video host did not provide this clip. ';
+        notice.append(source);
+        main.prepend(notice);
+      }, { capture: true, once: true });
+    });
+    observer.observe(main, { childList: true });
+    document.head.append(script);
+  }
+</script>
+</html>

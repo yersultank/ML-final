@@ -10,6 +10,7 @@ dist/
 *.pyo
 .pytest_cache/
 .mypy_cache/
+.ipynb_checkpoints/
 .angular/
 coverage/
 *.tsbuildinfo
@@ -18,6 +19,8 @@ npm-debug.log*
 
 # Machine-specific settings and secrets
 Thumbs.db
+~$*.docx
+~$*.pptx
 .idea/
 .vscode/
 .env

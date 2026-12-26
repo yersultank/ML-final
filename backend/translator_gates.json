@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "models": {
+    "team_vocab_clip_v1/full/1d_cnn/1d_cnn": {
+      "mixed": {
+        "confidence": 0.95,
+        "margin": 0.5,
+        "correct": 117,
+        "wrong": 2,
+        "known": 172,
+        "other_accepted": 22,
+        "other": 131
+      },
+      "focused": {
+        "confidence": 0.5,
+        "margin": 0.05,
+        "correct": 158,
+        "wrong": 10,
+        "known": 172,
+        "other_accepted": 0,
+        "other": 11
+      }
+    },
+    "teammates_new8_lopo_20261226_v1/refit/1d_cnn": {
+      "mixed": {
+        "confidence": 0.999999,
+        "margin": 0.5,
+        "correct": 7,
+        "wrong": 0,
+        "known": 120,
+        "other_accepted": 8,
+        "other": 183
+      },
+      "focused": {
+        "confidence": 0.75,
+        "margin": 0.5,
+        "correct": 98,
+        "wrong": 12,
+        "known": 120,
+        "other_accepted": 0,
+        "other": 0
+      }
+    },
+    "static/best_static": {
+      "focused": {
+        "confidence": 0.6,
+        "margin": 0.25,
+        "correct": 831,
+        "wrong": 6,
+        "known": 838,
+        "other_accepted": 0,
+        "other": 0
+      },
+      "mixed": {
+        "confidence": 0.75,
+        "margin": 0.5,
+        "correct": 828,
+        "wrong": 4,
+        "known": 838,
+        "other_accepted": 0,
+        "other": 0
+      }
+    }
+  }
+}

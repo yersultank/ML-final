@@ -16,7 +16,7 @@ RESEARCH_CLASS_SCHEMA = "explicit_research_v1"
 
 def valid_research_label(label):
     return (isinstance(label, str) and label not in EXCLUDED_LABELS
-            and re.fullmatch(r"[A-Z]{2,}(?:_[A-Z]+)*", label) is not None)
+            and (label in {"J", "Z"} or re.fullmatch(r"[A-Z]{2,}(?:_[A-Z]+)*", label) is not None))
 
 
 def flatten_sequences(features):

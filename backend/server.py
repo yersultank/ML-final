@@ -13,6 +13,12 @@ sys.path.insert(0, str(PROJECT))
 from dynamic_model import load_dynamic_model
 from realtime_dynamic import predict
 from sequence_features import N_POINTS
+if __package__:
+    from .academy import STATIC_SCHEMA, load_lesson_models, score_letter, score_motion_letter
+    from .translator import check_event, read_gates, translator_capabilities
+else:
+    from academy import STATIC_SCHEMA, load_lesson_models, score_letter, score_motion_letter
+    from translator import check_event, read_gates, translator_capabilities
 
 PORT = 8765
 SCHEMA = 'mediapipe_holistic_unmirrored_v1'
@@ -90,8 +96,10 @@ def classify(model, payload):
 
 
 class InferenceServer(HTTPServer):
-    def __init__(self, address, model):
+    def __init__(self, address, model, lessons=None):
         self.model = model
+        self.lessons = lessons or {}
+        self.translator_gates = read_gates()
         super().__init__(address, InferenceHandler)
 
     def get_request(self):
@@ -113,14 +121,22 @@ class InferenceHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/api/v1/capabilities':
             self.send_json(200, capabilities(self.server.model))
+        elif self.path == '/api/v1/academy/capabilities':
+            self.send_json(200, {'models': [model.capabilities() for model in self.server.lessons.values()]})
+        elif self.path == '/api/v1/translator/capabilities':
+            self.send_json(200, translator_capabilities(self.server.lessons, self.server.translator_gates))
         else:
             self.send_json(404, {'error': 'Unknown endpoint.'})
 
     def do_POST(self):
-        if self.path != '/api/v1/dynamic/clip':
+        parts = self.path.split('/')
+        practice = len(parts) == 6 and parts[:4] == ['', 'api', 'v1', 'academy'] and parts[-1] == 'check'
+        translation = self.path == '/api/v1/translator/event'
+        if self.path != '/api/v1/dynamic/clip' and not practice and not translation:
             self.send_json(404, {'error': 'Unknown endpoint.'})
             return
-        if self.server.model is None:
+        lesson = self.server.lessons.get(parts[4]) if practice else None
+        if (practice and lesson is None) or (not practice and not translation and self.server.model is None):
             self.send_json(503, {'status': 'model_unavailable', 'error': 'Model unavailable'})
             return
         if self.headers.get_content_type() != 'application/json':
@@ -135,11 +151,35 @@ class InferenceHandler(BaseHTTPRequestHandler):
             return
         try:
             payload = json.loads(self.rfile.read(length))
-            result = classify(self.server.model, payload)
+            if translation:
+                result = check_event(self.server.lessons, self.server.translator_gates, payload, decode_clip)
+            elif practice:
+                result = self.check_lesson(lesson, payload)
+            else:
+                result = classify(self.server.model, payload)
         except (ValueError, RecursionError):
             self.send_json(400, {'error': 'Invalid clip JSON or landmark data.'})
             return
         self.send_json(200, result)
+
+    def check_lesson(self, lesson, payload):
+        if (not isinstance(payload, dict) or payload.get('schema') != lesson.landmark_schema
+                or payload.get('target') not in lesson.labels):
+            raise ValueError('The model does not support this lesson or input schema.')
+        if lesson.landmark_schema == STATIC_SCHEMA:
+            status, label = score_letter(lesson, payload)
+        elif lesson.key == 'motion-letters':
+            frames, width, height = decode_clip(payload)
+            label = score_motion_letter(lesson, frames, width, height)
+            status = 'recognized' if label else 'uncertain'
+        else:
+            result = classify(lesson.model, payload)
+            status, label = result['status'], result['label']
+            if status == 'bad_recording' and result['detail'] == 'not enough visible shoulders':
+                status = 'shoulders_missing'
+        if status == 'recognized':
+            status = 'match' if label == payload['target'] else 'different'
+        return dict(status=status, label=label, model_version=lesson.version)
 
 
 def main():
@@ -148,7 +188,8 @@ def main():
     except (OSError, ValueError, RuntimeError, KeyError) as error:
         print(f'Model unavailable: {error}', file=sys.stderr)
         model = None
-    with InferenceServer(('127.0.0.1', PORT), model) as server:
+    lessons = load_lesson_models(PROJECT, model, MODEL_VERSION)
+    with InferenceServer(('127.0.0.1', PORT), model, lessons) as server:
         print(f'SignBridge inference API at http://127.0.0.1:{PORT}', flush=True)
         try:
             server.serve_forever()
